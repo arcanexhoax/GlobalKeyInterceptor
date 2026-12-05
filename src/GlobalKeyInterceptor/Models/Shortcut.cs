@@ -1,4 +1,4 @@
-﻿using GlobalKeyInterceptor.Utils;
+using GlobalKeyInterceptor.Utils;
 using System;
 using System.Linq;
 using System.Text;
@@ -21,28 +21,24 @@ public class Shortcut
     /// <remarks> It does not apply to modifiers. Default value is <see cref="KeyState.Up"/> </remarks>
     public KeyState State { get; }
 
-    /// <summary> A name of the shortcut. </summary>
-    public string Name { get; }
-
     /// <param name="key">Intercepted key. If the key specified as Ctrl/Shift/Alt/Win, then the corresponding modifier will be ignored.</param>
     /// <param name="modifier">A modifier of the intercepted shortcut. Use "|" to set multiple modifiers.</param>
     /// <param name="state">Intercepted state of the specified key.</param>
     /// <param name="name">A name of the shortcut.</param>
-    public Shortcut(Key key, KeyModifier modifier = KeyModifier.None, KeyState state = KeyState.Up, string name = null)
+    public Shortcut(Key key, KeyModifier modifier = KeyModifier.None, KeyState state = KeyState.Up)
     {
-        if (key.IsCtrl && modifier.HasCtrl)
+        if (key.IsCtrl() && modifier.HasCtrl())
             modifier -= KeyModifier.Ctrl;
-        else if (key.IsShift && modifier.HasShift)
+        else if (key.IsShift() && modifier.HasShift())
             modifier -= KeyModifier.Shift;
-        else if (key.IsAlt && modifier.HasAlt)
+        else if (key.IsAlt() && modifier.HasAlt())
             modifier -= KeyModifier.Alt;
-        else if (key.IsWin && modifier.HasWin)
+        else if (key.IsWin() && modifier.HasWin())
             modifier -= KeyModifier.Win;
 
         Key = key;
         Modifier = modifier;
         State = state;
-        Name = name;
     }
 
     /// <summary>
@@ -114,13 +110,13 @@ public class Shortcut
     {
         StringBuilder modifiersBuilder = new();
 
-        if (Modifier.HasWin)
+        if (Modifier.HasWin())
             modifiersBuilder.Append("Win + ");
-        if (Modifier.HasCtrl)
+        if (Modifier.HasCtrl())
             modifiersBuilder.Append("Ctrl + ");
-        if (Modifier.HasShift)
+        if (Modifier.HasShift())
             modifiersBuilder.Append("Shift + ");
-        if (Modifier.HasAlt)
+        if (Modifier.HasAlt())
             modifiersBuilder.Append("Alt + ");
 
         modifiersBuilder.Append(toStringKey());

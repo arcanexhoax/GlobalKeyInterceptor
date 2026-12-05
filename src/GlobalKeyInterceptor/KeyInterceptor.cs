@@ -160,10 +160,10 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
         {
             var sc = scKeyValue.Key;
 
-            if ((sc.Key == Key.Ctrl && pressedKey.IsCtrl 
-                || sc.Key == Key.Shift && pressedKey.IsShift
-                || sc.Key == Key.Alt && pressedKey.IsAlt
-                || sc.Key == pressedKey.BaseKey
+            if ((sc.Key == Key.Ctrl && pressedKey.IsCtrl() 
+                || sc.Key == Key.Shift && pressedKey.IsShift()
+                || sc.Key == Key.Alt && pressedKey.IsAlt()
+                || sc.Key == pressedKey.GetBaseKey()
                 || sc.Key == pressedKey)
                 && sc.Modifier == pressedModifier
                 && sc.State == state)
@@ -182,7 +182,7 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
 
     private Key GetPressedKey(Key key, int flags)
     {
-        var vkCode = (int)key.BaseKey;
+        var vkCode = (int)key.GetBaseKey();
         var isExtended = (flags & 0x01) != 0;
         var offset = isExtended ? 0x200 : 0x100;
         var customKey = (Key)(vkCode | offset);
@@ -195,13 +195,13 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
         var pressedModifier = KeyModifier.None;
 
         // If a modifier specified as a key, then we ignore it as a modifier
-        if (!pressedKey.IsCtrl && _keyUtilsService.IsCtrlPressed)
+        if (!pressedKey.IsCtrl() && _keyUtilsService.IsCtrlPressed)
             pressedModifier |= KeyModifier.Ctrl;
-        if (!pressedKey.IsShift && _keyUtilsService.IsShiftPressed)
+        if (!pressedKey.IsShift() && _keyUtilsService.IsShiftPressed)
             pressedModifier |= KeyModifier.Shift;
-        if (!pressedKey.IsAlt && _keyUtilsService.IsAltPressed)
+        if (!pressedKey.IsAlt() && _keyUtilsService.IsAltPressed)
             pressedModifier |= KeyModifier.Alt;
-        if (!pressedKey.IsWin && _keyUtilsService.IsWinPressed)
+        if (!pressedKey.IsWin() && _keyUtilsService.IsWinPressed)
             pressedModifier |= KeyModifier.Win;
 
         return pressedModifier;
