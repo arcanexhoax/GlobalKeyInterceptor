@@ -11,7 +11,10 @@ public interface IKeyInterceptor
 {
     /// <summary>
     /// An event that invokes when any keys/shortcuts was pressed.
-    /// <br/><b>Warning:</b> Using long-running operations in the event handler may cause <see cref="ShortcutPressedEventArgs.IsHandled"/> to not work properly.
+    /// Handlers run on the library's background thread. Use the UI dispatcher to update UI controls.
+    /// </summary>
+    /// <remarks>
+    /// <b>Warning:</b> Using long-running operations in the event handler may cause <see cref="ShortcutPressedEventArgs.IsHandled"/> to not work properly.
     /// Use another thread or task to perform long-running operations inside the event handler.
     /// <code language="csharp">
     /// private void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
@@ -20,17 +23,12 @@ public interface IKeyInterceptor
     ///    e.IsHandled = true;
     /// }
     /// </code>
-    /// </summary>
+    /// </remarks>
     event EventHandler<ShortcutPressedEventArgs> ShortcutPressed;
 
     /// <summary>
-    /// Run a message loop that allows you to intercept keys in Console applications.
-    /// <br/>WPF/WinForms applications have their own message loop, so there is no need to use this method in such applications.
-    /// </summary>
-    void RunMessageLoop();
-
-    /// <summary>
     /// Registers a shortcut to intercept. If the shortcut already registered, the handler will be added to the existing one.
+    /// The handler runs synchronously on the library's background thread.
     /// <param name="shortcut">An intercepting shortcut</param>
     /// <param name="handler">A callback that will be invoked when the shortcut is pressed. Return true if you want to "eat" the pressed key.</param>"
     /// </summary>
@@ -38,6 +36,7 @@ public interface IKeyInterceptor
 
     /// <summary>
     /// Registers a shortcut to intercept. If the shortcut already registered, the handler will be added to the existing one.
+    /// The handler runs synchronously on the library's background thread.
     /// <param name="shortcut">An intercepting shortcut</param>
     /// <param name="handler">A callback that will be invoked when the shortcut is pressed.</param>
     /// <param name="handled">If true, the pressed shortcut will be "eaten" and not passed to the system.</param>
@@ -71,6 +70,7 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
     private readonly INativeKeyInterceptor _interceptor;
     private readonly IKeyUtilsService _keyUtilsService;
     private readonly Dictionary<Shortcut, HashSet<Func<bool>>> _shortcuts = [];
+    private readonly object _shortcutsLock = new();
 
     private bool _disposed;
 
@@ -80,8 +80,8 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
     internal KeyInterceptor(INativeKeyInterceptor nativeKeyInterceptor, IKeyUtilsService keyUtilsService)
     {
         _interceptor = nativeKeyInterceptor;
-        _interceptor.KeyPressed += OnKeyPressed;
         _keyUtilsService = keyUtilsService;
+        _interceptor.KeyPressed += OnKeyPressed;
     }
 
     /// <summary>
@@ -91,34 +91,17 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
     public KeyInterceptor() : this(new NativeKeyInterceptor(), new KeyUtilsService()) { }
 
     /// <inheritdoc/>
-    public void RunMessageLoop()
-    {
-        while (true)
-        {
-            var result = NativeMethods.GetMessage(out var msg, IntPtr.Zero, 0, 0);
-
-            if (result > 0)
-            {
-                NativeMethods.TranslateMessage(ref msg);
-                NativeMethods.DispatchMessage(ref msg);
-            }
-        }
-    }
-
-    /// <inheritdoc/>
     public void RegisterShortcut(Shortcut shortcut, Func<bool> handler)
     {
-        if (_shortcuts.TryGetValue(shortcut, out var handlers))
+        lock (_shortcutsLock)
         {
-            handlers.Add(handler);
-        }
-        else
-        {
-            _shortcuts[shortcut] = [handler];
+            if (_shortcuts.TryGetValue(shortcut, out var handlers))
+                handlers.Add(handler);
+            else
+                _shortcuts[shortcut] = [handler];
         }
     }
 
-    // TODO write unit tests
     /// <inheritdoc/>
     public void RegisterShortcut(Shortcut shortcut, Action handler, bool handled = false)
     {
@@ -132,20 +115,31 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
     /// <inheritdoc/>
     public void UnregisterShortcut(Shortcut shortcut, Func<bool> handler)
     {
-        if (_shortcuts.TryGetValue(shortcut, out var handlers))
+        lock (_shortcutsLock)
         {
-            handlers.Remove(handler);
+            if (_shortcuts.TryGetValue(shortcut, out var handlers))
+            {
+                handlers.Remove(handler);
 
-            if (handlers.Count == 0)
-                _shortcuts.Remove(shortcut);
+                if (handlers.Count == 0)
+                    _shortcuts.Remove(shortcut);
+            }
         }
     }
 
     /// <inheritdoc/>
-    public void UnregisterShortcut(Shortcut shortcut) => _shortcuts.Remove(shortcut);
+    public void UnregisterShortcut(Shortcut shortcut)
+    {
+        lock (_shortcutsLock)
+            _shortcuts.Remove(shortcut);
+    }
 
     /// <inheritdoc/>
-    public void UnregisterAllShortcuts() => _shortcuts.Clear();
+    public void UnregisterAllShortcuts()
+    {
+        lock (_shortcutsLock)
+            _shortcuts.Clear();
+    }
 
     private void OnKeyPressed(object sender, NativeKeyHookedEventArgs e)
     {
@@ -156,22 +150,29 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
 
         Debug.WriteLine($"Key {pressedKey}. State: {state}");
 
-        foreach (var scKeyValue in _shortcuts)
-        {
-            var sc = scKeyValue.Key;
+        var handlers = new List<Func<bool>>();
 
-            if ((sc.Key == Key.Ctrl && pressedKey.IsCtrl() 
-                || sc.Key == Key.Shift && pressedKey.IsShift()
-                || sc.Key == Key.Alt && pressedKey.IsAlt()
-                || sc.Key == pressedKey.GetBaseKey()
-                || sc.Key == pressedKey)
-                && sc.Modifier == pressedModifier
-                && sc.State == state)
+        lock (_shortcutsLock)
+        {
+            foreach (var scKeyValue in _shortcuts)
             {
-                foreach (var handler in scKeyValue.Value)
-                    e.Handled |= handler();
+                var sc = scKeyValue.Key;
+
+                if ((sc.Key == Key.Ctrl && pressedKey.IsCtrl()
+                    || sc.Key == Key.Shift && pressedKey.IsShift()
+                    || sc.Key == Key.Alt && pressedKey.IsAlt()
+                    || sc.Key == pressedKey.GetBaseKey()
+                    || sc.Key == pressedKey)
+                    && sc.Modifier == pressedModifier
+                    && sc.State == state)
+                {
+                    handlers.AddRange(scKeyValue.Value);
+                }
             }
         }
+
+        foreach (var handler in handlers)
+            e.Handled |= handler();
 
         var shortcut = new Shortcut(pressedKey, pressedModifier, state);
         var keyHookedEventArgs = new ShortcutPressedEventArgs(shortcut);
@@ -218,6 +219,4 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
             UnregisterAllShortcuts();
         }
     }
-
-    ~KeyInterceptor() => Dispose();
 }

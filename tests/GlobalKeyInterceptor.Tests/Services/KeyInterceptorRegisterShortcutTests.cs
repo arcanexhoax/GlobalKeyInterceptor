@@ -1,5 +1,6 @@
 using GlobalKeyInterceptor.Enums;
 using GlobalKeyInterceptor.Utils;
+using System;
 using Xunit;
 
 namespace GlobalKeyInterceptor.Tests.Services
@@ -273,6 +274,36 @@ namespace GlobalKeyInterceptor.Tests.Services
                 nativeKeyInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState, raiseKeyFlags);
 
                 Assert.False(called);
+            }
+        }
+
+        [Fact]
+        public void RegisterShortcut_HandlerCanRegisterAnotherHandler()
+        {
+            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var keyUtilsService = new TestKeyUtilsService();
+
+            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            {
+                var shortcut = new Shortcut(Key.A);
+                var calls = 0;
+                Func<bool> handler = () =>
+                {
+                    calls++;
+                    return true;
+                };
+
+                keyInterceptor.RegisterShortcut(shortcut, () => keyInterceptor.RegisterShortcut(shortcut, handler));
+
+                nativeKeyInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyUp);
+
+                Assert.Equal(0, calls);
+                Assert.False(nativeKeyInterceptor.IsLastKeyHandled);
+
+                nativeKeyInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyUp);
+
+                Assert.Equal(1, calls);
+                Assert.True(nativeKeyInterceptor.IsLastKeyHandled);
             }
         }
 

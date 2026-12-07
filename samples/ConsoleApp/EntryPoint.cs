@@ -1,19 +1,17 @@
-﻿using GlobalKeyInterceptor;
+using GlobalKeyInterceptor;
 
 namespace ConsoleApp;
 
 internal class EntryPoint
 {
-    private static KeyInterceptor? s_interceptor;
-
     static void Main()
     {
-        s_interceptor = new KeyInterceptor();
+        using var interceptor = new KeyInterceptor();
 
         // Intercepts specific shortcuts
-        s_interceptor.RegisterShortcut(new Shortcut(Key.R, state: KeyState.Down), () => Console.WriteLine("R is down"));
-        s_interceptor.RegisterShortcut(new Shortcut(Key.Alt, KeyModifier.Ctrl), () => Console.WriteLine("Modifier + Modifier as a simple key"));
-        s_interceptor.RegisterShortcut(new Shortcut(Key.D, KeyModifier.Ctrl | KeyModifier.Alt | KeyModifier.Shift | KeyModifier.Win), () =>
+        interceptor.RegisterShortcut(new Shortcut(Key.R, state: KeyState.Down), () => Console.WriteLine("R is down"));
+        interceptor.RegisterShortcut(new Shortcut(Key.Alt, KeyModifier.Ctrl), () => Console.WriteLine("Modifier + Modifier as a simple key"));
+        interceptor.RegisterShortcut(new Shortcut(Key.D, KeyModifier.Ctrl | KeyModifier.Alt | KeyModifier.Shift | KeyModifier.Win), () =>
         {
             Console.WriteLine("Every modifier + D");
 
@@ -22,10 +20,9 @@ internal class EntryPoint
         });
 
         // Intercepts all pressed keys and shortcuts
-        s_interceptor.ShortcutPressed += OnShortcutPressed;
+        interceptor.ShortcutPressed += OnShortcutPressed;
 
-        // Add message loop to a console app to intercept shortcuts
-        s_interceptor.RunMessageLoop();
+        Thread.Sleep(Timeout.Infinite);
     }
 
     private static void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
@@ -33,6 +30,6 @@ internal class EntryPoint
         Console.WriteLine($"{e.Shortcut.ToFormattedString()} {e.Shortcut.State}");
 
         // You can also "eat" the pressed key by setting IsHandled to true
-        e.IsHandled = true;
+        e.IsHandled = false;
     }
 }

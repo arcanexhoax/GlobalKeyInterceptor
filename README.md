@@ -25,7 +25,7 @@ using GlobalKeyInterceptor;
 
 ### Intercept everything
 ```cs
-var interceptor = new KeyInterceptor();
+using var interceptor = new KeyInterceptor();
 
 interceptor.ShortcutPressed += (_, e) =>
 {
@@ -44,12 +44,6 @@ interceptor.RegisterShortcut(new Shortcut(Key.D, KeyModifier.Ctrl | KeyModifier.
     // Return true if you want to "eat" the pressed key
     return true;
 });
-```
-
-### Console application
-To allow the console application to intercept keystrokes, you need to add a message loop at the end of the `Main()` method:
-```cs
-interceptor.RunMessageLoop();
 ```
 
 Full example you can find [here](https://github.com/arcanexhoax/GlobalKeyInterceptor/blob/main/samples/ConsoleApp/EntryPoint.cs) 
