@@ -25,14 +25,14 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             Shortcut shortcut = null;
 
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 keyInterceptor.ShortcutPressed += (_, e) => shortcut = e.Shortcut;
 
-                nativeKeyInterceptor.RaiseKeyPressed(vkCode, keyState);
+                nativeInterceptor.RaiseKeyPressed(vkCode, keyState);
 
                 Assert.Equal(result, shortcut?.Key.GetBaseKey());
                 Assert.Equal(keyState.ToKeyState(), shortcut?.State);
@@ -66,14 +66,14 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             Shortcut shortcut = null;
 
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 keyInterceptor.ShortcutPressed += (_, e) => shortcut = e.Shortcut;
 
-                nativeKeyInterceptor.RaiseKeyPressed(vkCode, keyState, flag);
+                nativeInterceptor.RaiseKeyPressed(vkCode, keyState, flag);
 
                 Assert.Equal(expectedKey, shortcut?.Key);
                 Assert.Equal(keyState.ToKeyState(), shortcut?.State);
@@ -93,7 +93,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             Shortcut shortcut = null;
 
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService
             {
                 IsCtrlPressed = ctrl,
@@ -102,11 +102,11 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsWinPressed = win
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 keyInterceptor.ShortcutPressed += (_, e) => shortcut = e.Shortcut;
 
-                nativeKeyInterceptor.RaiseKeyPressed(vkCode, NativeKeyState.KeyDown);
+                nativeInterceptor.RaiseKeyPressed(vkCode, NativeKeyState.KeyDown);
 
                 Assert.Equal(expectedKey, shortcut?.Key);
                 Assert.Equal(expectedModifier, shortcut?.Modifier);
@@ -118,16 +118,16 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(false)]
         internal void IsHandledWorks(bool handled)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 keyInterceptor.ShortcutPressed += (_, e) => e.IsHandled = handled;
 
-                nativeKeyInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.SysKeyDown);
+                nativeInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.SysKeyDown);
 
-                Assert.Equal(handled, nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.Equal(handled, nativeInterceptor.IsLastKeyHandled);
             }
         }
     }

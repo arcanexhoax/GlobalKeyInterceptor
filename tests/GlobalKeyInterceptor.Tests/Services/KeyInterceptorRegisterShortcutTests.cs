@@ -15,7 +15,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.Enter, KeyModifier.Shift | KeyModifier.Alt | KeyModifier.Win | KeyModifier.Ctrl, KeyState.Down, false)]
         public void RegisterShortcut_FuncBool_HandlerIsCalledAndReturnsIsHandled(Key key, KeyModifier keyModifier, KeyState state, bool isHandled)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = keyModifier.HasWin(),
@@ -24,7 +24,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = keyModifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(key, keyModifier, state);
                 var called = false;
@@ -36,10 +36,10 @@ namespace GlobalKeyInterceptor.Tests.Services
                 });
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
+                nativeInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
 
                 Assert.True(called);
-                Assert.Equal(isHandled, nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.Equal(isHandled, nativeInterceptor.IsLastKeyHandled);
             }
         }
 
@@ -49,7 +49,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.A, KeyModifier.None, KeyState.Up, false)]
         public void RegisterShortcut_FuncBool_HandlerIsNotCalledOnMismatch(Key key, KeyModifier keyModifier, KeyState state, bool isHandled)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = keyModifier.HasWin(),
@@ -58,7 +58,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = keyModifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(Key.A, KeyModifier.None, KeyState.Down);
                 var called = false;
@@ -70,10 +70,10 @@ namespace GlobalKeyInterceptor.Tests.Services
                 });
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
+                nativeInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
 
                 Assert.False(called);
-                Assert.False(nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.False(nativeInterceptor.IsLastKeyHandled);
             }
         }
 
@@ -85,7 +85,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.Enter, KeyModifier.Shift | KeyModifier.Alt | KeyModifier.Win | KeyModifier.Ctrl, KeyState.Down, false)]
         public void RegisterShortcut_Action_HandlerIsCalledAndSetsIsHandled(Key key, KeyModifier keyModifier, KeyState state, bool isHandled)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = keyModifier.HasWin(),
@@ -94,7 +94,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = keyModifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(key, keyModifier, state);
                 var called = false;
@@ -102,10 +102,10 @@ namespace GlobalKeyInterceptor.Tests.Services
                 keyInterceptor.RegisterShortcut(shortcut, () => called = true, isHandled);
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
+                nativeInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
 
                 Assert.True(called);
-                Assert.Equal(isHandled, nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.Equal(isHandled, nativeInterceptor.IsLastKeyHandled);
             }
         }
 
@@ -115,7 +115,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.A, KeyModifier.None, KeyState.Up, false)]
         public void RegisterShortcut_Action_HandlerIsNotCalledOnMismatch(Key key, KeyModifier keyModifier, KeyState state, bool isHandled)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = keyModifier.HasWin(),
@@ -124,7 +124,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = keyModifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(Key.A, KeyModifier.None, KeyState.Down);
                 var called = false;
@@ -132,10 +132,10 @@ namespace GlobalKeyInterceptor.Tests.Services
                 keyInterceptor.RegisterShortcut(shortcut, () => called = true, isHandled);
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
+                nativeInterceptor.RaiseKeyPressed((int)key.GetBaseKey(), nativeKeyState);
 
                 Assert.False(called);
-                Assert.False(nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.False(nativeInterceptor.IsLastKeyHandled);
             }
         }
 
@@ -145,7 +145,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.LeftAlt, KeyModifier.Ctrl | KeyModifier.Win | KeyModifier.Shift | KeyModifier.Alt, KeyState.Up, Key.Alt)]
         public void RegisterShortcut_FuncBool_HandlerIsCalledWithGenericKeys(Key raiseKey, KeyModifier modifier, KeyState state, Key registerKey)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = modifier.HasWin(),
@@ -154,7 +154,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = modifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(registerKey, modifier, state);
                 var called = false;
@@ -166,7 +166,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 });
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState);
+                nativeInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState);
 
                 Assert.True(called);
             }
@@ -178,7 +178,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.Alt, KeyModifier.Ctrl | KeyModifier.Win | KeyModifier.Shift | KeyModifier.Alt, KeyState.Up, Key.LeftAlt)]
         public void RegisterShortcut_FuncBool_HandlerIsNotCalledOnMismatchWithGenericKeys(Key raiseKey, KeyModifier modifier, KeyState state, Key registerKey)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = modifier.HasWin(),
@@ -187,7 +187,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = modifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(registerKey, modifier, state);
                 var called = false;
@@ -199,7 +199,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 });
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState);
+                nativeInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState);
 
                 Assert.False(called);
             }
@@ -216,7 +216,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.PageDown, KeyModifier.Ctrl | KeyModifier.Win | KeyModifier.Shift | KeyModifier.Alt, KeyState.Up, 0x00, Key.PageDown)]
         public void RegisterShortcut_FuncBool_HandlerIsCalledWithGenericExtendedKeys(Key raiseKey, KeyModifier modifier, KeyState state, int raiseKeyFlags, Key registerKey)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = modifier.HasWin(),
@@ -225,7 +225,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = modifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(registerKey, modifier, state);
                 var called = false;
@@ -237,7 +237,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 });
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState, raiseKeyFlags);
+                nativeInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState, raiseKeyFlags);
 
                 Assert.True(called);
             }
@@ -250,7 +250,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(Key.PageDown, KeyModifier.Ctrl | KeyModifier.Win | KeyModifier.Shift | KeyModifier.Alt, KeyState.Up, 0x00, Key.StandardPageDown)]
         public void RegisterShortcut_FuncBool_HandlerIsNotCalledOnMismatchWithGenericExtendedKeys(Key raiseKey, KeyModifier modifier, KeyState state, int raiseKeyFlags, Key registerKey)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService()
             {
                 IsWinPressed = modifier.HasWin(),
@@ -259,7 +259,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 IsAltPressed = modifier.HasAlt(),
             };
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(registerKey, modifier, state);
                 var called = false;
@@ -271,7 +271,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 });
 
                 var nativeKeyState = state == KeyState.Down ? NativeKeyState.KeyDown : NativeKeyState.KeyUp;
-                nativeKeyInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState, raiseKeyFlags);
+                nativeInterceptor.RaiseKeyPressed((int)raiseKey.GetBaseKey(), nativeKeyState, raiseKeyFlags);
 
                 Assert.False(called);
             }
@@ -280,10 +280,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         [Fact]
         public void RegisterShortcut_HandlerCanRegisterAnotherHandler()
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 var shortcut = new Shortcut(Key.A);
                 var calls = 0;
@@ -295,15 +295,15 @@ namespace GlobalKeyInterceptor.Tests.Services
 
                 keyInterceptor.RegisterShortcut(shortcut, () => keyInterceptor.RegisterShortcut(shortcut, handler));
 
-                nativeKeyInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyUp);
+                nativeInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyUp);
 
                 Assert.Equal(0, calls);
-                Assert.False(nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.False(nativeInterceptor.IsLastKeyHandled);
 
-                nativeKeyInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyUp);
+                nativeInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyUp);
 
                 Assert.Equal(1, calls);
-                Assert.True(nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.True(nativeInterceptor.IsLastKeyHandled);
             }
         }
 
@@ -317,18 +317,18 @@ namespace GlobalKeyInterceptor.Tests.Services
         [InlineData(true, true, true, true)]
         public void RegisterShortcut_Combined_IsHandledSetOnce(bool handledSpecific, bool handledGeneric, bool handledEvent, bool expected)
         {
-            var nativeKeyInterceptor = new TestNativeKeyInterceptor();
+            var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new KeyInterceptor(nativeKeyInterceptor, keyUtilsService))
+            using (var keyInterceptor = new KeyInterceptor(nativeInterceptor, keyUtilsService))
             {
                 keyInterceptor.RegisterShortcut(new Shortcut(Key.LeftCtrl), () => handledSpecific);
                 keyInterceptor.RegisterShortcut(new Shortcut(Key.Ctrl), () => handledGeneric);
                 keyInterceptor.ShortcutPressed += (_, e) => e.IsHandled = handledEvent;
 
-                nativeKeyInterceptor.RaiseKeyPressed((int)Key.LeftCtrl, NativeKeyState.KeyUp);
+                nativeInterceptor.RaiseKeyPressed((int)Key.LeftCtrl, NativeKeyState.KeyUp);
 
-                Assert.Equal(expected, nativeKeyInterceptor.IsLastKeyHandled);
+                Assert.Equal(expected, nativeInterceptor.IsLastKeyHandled);
             }
         }
     }

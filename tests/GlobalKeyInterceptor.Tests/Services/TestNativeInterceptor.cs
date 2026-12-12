@@ -5,11 +5,12 @@ using System;
 
 namespace GlobalKeyInterceptor.Tests.Services
 {
-    internal class TestNativeKeyInterceptor : INativeKeyInterceptor
+    internal class TestNativeInterceptor : INativeInterceptor
     {
         public bool IsLastKeyHandled { get; private set; }
 
         public event EventHandler<NativeKeyHookedEventArgs> KeyPressed;
+        public event EventHandler<NativeMouseHookedEventArgs> MouseAction;
 
         public void RaiseKeyPressed(int vkCode, NativeKeyState keyState) => RaiseKeyPressed(vkCode, keyState, 0);
 

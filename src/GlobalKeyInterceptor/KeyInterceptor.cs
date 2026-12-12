@@ -67,7 +67,7 @@ public interface IKeyInterceptor
 /// </summary>
 public class KeyInterceptor : IKeyInterceptor, IDisposable
 {
-    private readonly INativeKeyInterceptor _interceptor;
+    private readonly INativeInterceptor _interceptor;
     private readonly IKeyUtilsService _keyUtilsService;
     private readonly Dictionary<Shortcut, HashSet<Func<bool>>> _shortcuts = [];
     private readonly object _shortcutsLock = new();
@@ -77,9 +77,9 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
     /// <inheritdoc/>
     public event EventHandler<ShortcutPressedEventArgs> ShortcutPressed;
 
-    internal KeyInterceptor(INativeKeyInterceptor nativeKeyInterceptor, IKeyUtilsService keyUtilsService)
+    internal KeyInterceptor(INativeInterceptor nativeInterceptor, IKeyUtilsService keyUtilsService)
     {
-        _interceptor = nativeKeyInterceptor;
+        _interceptor = nativeInterceptor;
         _keyUtilsService = keyUtilsService;
         _interceptor.KeyPressed += OnKeyPressed;
     }
@@ -88,7 +88,7 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
     /// Creates an interceptor instance. To intercept specific key/shortcuts use <see cref="RegisterShortcut(Shortcut, Func{bool})"/>. 
     /// To receive all keys/shortcuts, use <see cref="ShortcutPressed"/> event.
     /// </summary>
-    public KeyInterceptor() : this(new NativeKeyInterceptor(), new KeyUtilsService()) { }
+    public KeyInterceptor() : this(new NativeInterceptor(), new KeyUtilsService()) { }
 
     /// <inheritdoc/>
     public void RegisterShortcut(Shortcut shortcut, Func<bool> handler)

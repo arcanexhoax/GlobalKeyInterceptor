@@ -11,25 +11,30 @@ namespace GlobalKeyInterceptor.Native;
 
 internal delegate IntPtr HookProc(int nCode, IntPtr wParam, IntPtr lParam);
 
-internal interface INativeKeyInterceptor : IDisposable
+internal interface INativeInterceptor : IDisposable
 {
     event EventHandler<NativeKeyHookedEventArgs> KeyPressed;
+    event EventHandler<NativeMouseHookedEventArgs> MouseAction;
 }
 
-internal class NativeKeyInterceptor : INativeKeyInterceptor, IDisposable
+internal class NativeInterceptor : INativeInterceptor, IDisposable
 {
     public const int WH_KEYBOARD_LL = 13;
+    public const int WH_MOUSE_LL = 14;
 
     private readonly Thread _thread;
 
-    private IntPtr _windowsHookHandle;
+    private IntPtr _keyboardHookHandle;
+    private IntPtr _mouseHookHandle;
     private IntPtr _user32LibraryHandle;
-    private HookProc _hookProc;
+    private HookProc _keyboardHookProc;
+    private HookProc _mouseHookProc;
     private uint _threadId;
 
     public event EventHandler<NativeKeyHookedEventArgs> KeyPressed;
+    public event EventHandler<NativeMouseHookedEventArgs> MouseAction;
 
-    public NativeKeyInterceptor()
+    public NativeInterceptor()
     {
         var started = new TaskCompletionSource<bool>();
 
@@ -78,37 +83,54 @@ internal class NativeKeyInterceptor : INativeKeyInterceptor, IDisposable
         {
             ReleaseHook();
             KeyPressed = null;
+            MouseAction = null;
         }
     }
 
     private void InitializeHook()
     {
-        _windowsHookHandle = IntPtr.Zero;
+        _keyboardHookHandle = IntPtr.Zero;
+        _mouseHookHandle = IntPtr.Zero;
         _user32LibraryHandle = IntPtr.Zero;
-        _hookProc = LowLevelKeyboardProc; // we must keep alive _hookProc, because GC is not aware about SetWindowsHookEx behavior.
+        _keyboardHookProc = LowLevelKeyboardProc; // we must keep alive _hookProc, because GC is not aware about SetWindowsHookEx behavior.
+        _mouseHookProc = LowLevelMouseProc;
         _user32LibraryHandle = NativeMethods.LoadLibrary("User32");
 
         if (_user32LibraryHandle == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to load library 'User32.dll'.");
 
-        _windowsHookHandle = NativeMethods.SetWindowsHookEx(WH_KEYBOARD_LL, _hookProc, _user32LibraryHandle, 0);
+        _keyboardHookHandle = NativeMethods.SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardHookProc, _user32LibraryHandle, 0);
 
-        if (_windowsHookHandle == IntPtr.Zero)
+        if (_keyboardHookHandle == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to adjust keyboard hooks.");
+
+        _mouseHookHandle = NativeMethods.SetWindowsHookEx(WH_MOUSE_LL, _mouseHookProc, _user32LibraryHandle, 0);
+
+        if (_mouseHookHandle == IntPtr.Zero)
+            throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to adjust mouse hooks.");
     }
 
     private void ReleaseHook()
     {
         try
         {
-            if (_windowsHookHandle == IntPtr.Zero)
-                return;
+            if (_keyboardHookHandle != IntPtr.Zero)
+            {
+                if (!NativeMethods.UnhookWindowsHookEx(_keyboardHookHandle))
+                    Debug.WriteLine($"Failed to remove keyboard hooks. {new Win32Exception(Marshal.GetLastWin32Error()).Message}.");
 
-            if (!NativeMethods.UnhookWindowsHookEx(_windowsHookHandle))
-                Debug.WriteLine($"Failed to remove keyboard hooks. {new Win32Exception(Marshal.GetLastWin32Error()).Message}.");
+                _keyboardHookHandle = IntPtr.Zero;
+                _keyboardHookProc -= LowLevelKeyboardProc;
+            }
 
-            _windowsHookHandle = IntPtr.Zero;
-            _hookProc -= LowLevelKeyboardProc;
+            if (_mouseHookHandle != IntPtr.Zero)
+            {
+                if (!NativeMethods.UnhookWindowsHookEx(_mouseHookHandle))
+                    Debug.WriteLine($"Failed to remove mouse hooks. {new Win32Exception(Marshal.GetLastWin32Error()).Message}.");
+
+                _mouseHookHandle = IntPtr.Zero;
+                _mouseHookProc -= LowLevelMouseProc;
+            }
         }
         catch (Exception ex)
         {
@@ -131,24 +153,41 @@ internal class NativeKeyInterceptor : INativeKeyInterceptor, IDisposable
         if (nCode < 0)
             return NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
 
-        bool fEatKeyStroke = false;
-        var wparamTyped = wParam.ToInt32();
+        var keyState = wParam.ToInt32();
 
-        if (Enum.IsDefined(typeof(NativeKeyState), wparamTyped))
+        if (Enum.IsDefined(typeof(NativeKeyState), keyState))
         {
-            object marshaledStruct = Marshal.PtrToStructure(lParam, typeof(LowLevelKeyboardInputEvent));
+            var keyData = Marshal.PtrToStructure<LowLevelKeyboardInputEvent>(lParam);
+            var eventArguments = new NativeKeyHookedEventArgs(keyData, (NativeKeyState)keyState);
 
-            if (marshaledStruct != null)
-            {
-                var p = (LowLevelKeyboardInputEvent)marshaledStruct;
-                var eventArguments = new NativeKeyHookedEventArgs(p, (NativeKeyState)wparamTyped);
+            KeyPressed?.Invoke(this, eventArguments);
 
-                KeyPressed?.Invoke(this, eventArguments);
-                fEatKeyStroke = eventArguments.Handled;
-            }
+            if (eventArguments.Handled)
+                return (IntPtr)1;
         }
 
-        return fEatKeyStroke ? (IntPtr)1 : NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
+        return NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
+    }
+
+    private IntPtr LowLevelMouseProc(int nCode, IntPtr wParam, IntPtr lParam)
+    {
+        if (nCode < 0)
+            return NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
+
+        var mouseMessage = wParam.ToInt32();
+
+        if (Enum.IsDefined(typeof(NativeMouseMessage), mouseMessage))
+        {
+            var mouseData = Marshal.PtrToStructure<LowLevelMouseInputEvent>(lParam);
+            var eventArguments = new NativeMouseHookedEventArgs(mouseData, (NativeMouseMessage)mouseMessage);
+
+            MouseAction?.Invoke(this, eventArguments);
+
+            if (eventArguments.Handled)
+                return (IntPtr)1;
+        }
+
+        return NativeMethods.CallNextHookEx(IntPtr.Zero, nCode, wParam, lParam);
     }
 
     public void Dispose()
