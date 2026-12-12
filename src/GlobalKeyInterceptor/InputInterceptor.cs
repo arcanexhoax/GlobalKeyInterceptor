@@ -1,0 +1,207 @@
+using GlobalKeyInterceptor.Enums;
+using GlobalKeyInterceptor.Models;
+using GlobalKeyInterceptor.Native;
+using GlobalKeyInterceptor.Utils;
+using System;
+using System.Diagnostics;
+
+namespace GlobalKeyInterceptor;
+
+public interface IInputInterceptor : IDisposable
+{
+    /// <summary>
+    /// An event that invokes when any key is pressed or released.
+    /// Handlers run on the library's background thread. Use the UI dispatcher to update UI controls.
+    /// </summary>
+    /// <remarks>
+    /// <b>Warning:</b> Using long-running operations in the event handler may cause <see cref="KeyChangedEventArgs.IsHandled"/> to not work properly.
+    /// Use another thread or task to perform long-running operations inside the event handler.
+    /// <code language="csharp">
+    /// private void OnKeyChanged(object? sender, KeyChangedEventArgs e)
+    /// {
+    ///    Task.Run(LongRunningOperation);
+    ///    e.IsHandled = true;
+    /// }
+    /// </code>
+    /// </remarks>
+    event EventHandler<KeyChangedEventArgs> KeyChanged;
+
+    /// <summary>
+    /// Invoked when a mouse button is pressed or released.
+    /// Handlers run on the library's background thread and must return promptly for IsHandled to take effect.
+    /// </summary>
+    event EventHandler<MouseButtonChangedEventArgs> MouseButtonChanged;
+
+    /// <summary>
+    /// Invoked when the vertical or horizontal mouse wheel is scrolled.
+    /// Handlers run on the library's background thread and must return promptly for IsHandled to take effect.
+    /// </summary>
+    event EventHandler<MouseWheelEventArgs> MouseWheel;
+
+    /// <summary>
+    /// Invoked when the mouse moves.
+    /// Handlers run on the library's background thread and must return promptly for IsHandled to take effect.
+    /// </summary>
+    event EventHandler<MouseEventArgs> MouseMoved;
+}
+
+/// <summary>
+/// A class that allows you to intercept input in the system.
+/// </summary>
+public class InputInterceptor : IInputInterceptor
+{
+    private readonly INativeInterceptor _interceptor;
+    private readonly IKeyUtilsService _keyUtilsService;
+
+    private MouseButtons? _pressedMouseButtons;
+    private bool _disposed;
+
+    /// <inheritdoc/>
+    public event EventHandler<KeyChangedEventArgs> KeyChanged;
+
+    /// <inheritdoc/>
+    public event EventHandler<MouseButtonChangedEventArgs> MouseButtonChanged;
+
+    /// <inheritdoc/>
+    public event EventHandler<MouseWheelEventArgs> MouseWheel;
+
+    /// <inheritdoc/>
+    public event EventHandler<MouseEventArgs> MouseMoved;
+
+    internal InputInterceptor(INativeInterceptor nativeInterceptor, IKeyUtilsService keyUtilsService)
+    {
+        _interceptor = nativeInterceptor;
+        _keyUtilsService = keyUtilsService;
+        _interceptor.KeyPressed += OnKeyPressed;
+        _interceptor.MouseAction += OnMouseAction;
+    }
+
+    /// <summary>
+    /// Creates an interceptor instance. To receive input, use specific events.
+    /// </summary>
+    public InputInterceptor() : this(new NativeInterceptor(), new KeyUtilsService()) { }
+
+    private void OnKeyPressed(object sender, NativeKeyHookedEventArgs e)
+    {
+        var state = e.KeyState.ToButtonState();
+        var baseKey = (Key)e.KeyData.VirtualCode;
+        var pressedKey = GetPressedKey(baseKey, e.KeyData.Flags);
+        var pressedModifier = GetPressedModifiers(pressedKey);
+
+        Debug.WriteLine($"Key {pressedKey}. State: {state}");
+
+        var keyChangedEventArgs = new KeyChangedEventArgs(pressedKey, pressedModifier, state);
+
+        KeyChanged?.Invoke(this, keyChangedEventArgs);
+        e.Handled |= keyChangedEventArgs.IsHandled;
+    }
+
+    private void OnMouseAction(object sender, NativeMouseHookedEventArgs e)
+    {
+        _pressedMouseButtons ??= _keyUtilsService.PressedMouseButtons;
+
+        var pressedButtons = _pressedMouseButtons.Value;
+        var modifier = GetPressedModifiers(default);
+        var position = e.MouseData.Position;
+        MouseEventArgs eventArgs;
+
+        switch (e.MouseMessage)
+        {
+            case NativeMouseMessage.Move:
+                eventArgs = new MouseEventArgs(pressedButtons, modifier, position);
+                MouseMoved?.Invoke(this, eventArgs);
+                break;
+
+            case NativeMouseMessage.Wheel:
+            case NativeMouseMessage.HorizontalWheel:
+                var delta = unchecked((short)(e.MouseData.MouseData >> 16));
+                var isHorizontal = e.MouseMessage == NativeMouseMessage.HorizontalWheel;
+                var wheelArgs = new MouseWheelEventArgs(delta, isHorizontal, pressedButtons, modifier, position);
+
+                eventArgs = wheelArgs;
+                MouseWheel?.Invoke(this, wheelArgs);
+                break;
+
+            default:
+                var (button, state) = GetMouseButton(e.MouseMessage, e.MouseData.MouseData);
+
+                if (button == MouseButton.None)
+                    return;
+
+                var buttonFlag = button.ToMouseButtons();
+                pressedButtons = state == ButtonState.Down ? pressedButtons | buttonFlag : pressedButtons & ~buttonFlag;
+                _pressedMouseButtons = pressedButtons;
+
+                var buttonArgs = new MouseButtonChangedEventArgs(button, state, pressedButtons, modifier, position);
+                eventArgs = buttonArgs;
+                MouseButtonChanged?.Invoke(this, buttonArgs);
+                break;
+        }
+
+        e.Handled |= eventArgs.IsHandled;
+    }
+
+    private Key GetPressedKey(Key key, int flags)
+    {
+        var vkCode = (int)key.GetBaseKey();
+        var isExtended = (flags & 0x01) != 0;
+        var offset = isExtended ? 0x200 : 0x100;
+        var customKey = (Key)(vkCode | offset);
+
+        return Enum.IsDefined(typeof(Key), customKey) ? customKey : key;
+    }
+
+    private (MouseButton button, ButtonState state) GetMouseButton(NativeMouseMessage message, uint mouseData)
+    {
+        var xbutton = (mouseData >> 16) switch
+        {
+            1 => MouseButton.XButton1,
+            2 => MouseButton.XButton2,
+            _ => MouseButton.None
+        };
+
+        return message switch
+        {
+            NativeMouseMessage.LeftButtonDown => (MouseButton.Left, ButtonState.Down),
+            NativeMouseMessage.LeftButtonUp => (MouseButton.Left, ButtonState.Up),
+            NativeMouseMessage.RightButtonDown => (MouseButton.Right, ButtonState.Down),
+            NativeMouseMessage.RightButtonUp => (MouseButton.Right, ButtonState.Up),
+            NativeMouseMessage.MiddleButtonDown => (MouseButton.Middle, ButtonState.Down),
+            NativeMouseMessage.MiddleButtonUp => (MouseButton.Middle, ButtonState.Up),
+            NativeMouseMessage.XButtonDown => (xbutton, ButtonState.Down),
+            NativeMouseMessage.XButtonUp => (xbutton, ButtonState.Up),
+            _ => (MouseButton.None, default)
+        };
+    }
+
+    private KeyModifier GetPressedModifiers(Key pressedKey)
+    {
+        var pressedModifier = KeyModifier.None;
+
+        // If a modifier specified as a key, then we ignore it as a modifier
+        if (!pressedKey.IsCtrl() && _keyUtilsService.IsCtrlPressed)
+            pressedModifier |= KeyModifier.Ctrl;
+        if (!pressedKey.IsShift() && _keyUtilsService.IsShiftPressed)
+            pressedModifier |= KeyModifier.Shift;
+        if (!pressedKey.IsAlt() && _keyUtilsService.IsAltPressed)
+            pressedModifier |= KeyModifier.Alt;
+        if (!pressedKey.IsWin() && _keyUtilsService.IsWinPressed)
+            pressedModifier |= KeyModifier.Win;
+
+        return pressedModifier;
+    }
+
+    public void Dispose()
+    {
+        if (_interceptor != null && !_disposed)
+        {
+            _interceptor.Dispose();
+            _disposed = true;
+
+            KeyChanged = null;
+            MouseButtonChanged = null;
+            MouseWheel = null;
+            MouseMoved = null;
+        }
+    }
+}

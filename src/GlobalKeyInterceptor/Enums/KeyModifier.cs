@@ -1,7 +1,8 @@
-﻿using System;
+using System;
 
 namespace GlobalKeyInterceptor;
 
+/// <summary> Keyboard modifiers that can be held simultaneously. </summary>
 [Flags]
 public enum KeyModifier
 {

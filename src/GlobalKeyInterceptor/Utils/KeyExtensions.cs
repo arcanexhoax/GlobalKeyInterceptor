@@ -150,7 +150,7 @@ public static class KeyExtensions
                 "]" or "}" => Key.ClosingBracket,
                 "'" or "\"" => Key.Quote,
                 _ => default
-            };  
+            };
 
             if (value != default)
                 return true;
@@ -161,6 +161,6 @@ public static class KeyExtensions
         }
     }
 
-    internal static KeyState ToKeyState(this NativeKeyState nativeKeyState) =>
-        nativeKeyState is NativeKeyState.KeyDown or NativeKeyState.SysKeyDown ? KeyState.Down : KeyState.Up;
+    internal static ButtonState ToButtonState(this NativeKeyState nativeKeyState) =>
+        nativeKeyState is NativeKeyState.KeyDown or NativeKeyState.SysKeyDown ? ButtonState.Down : ButtonState.Up;
 }

@@ -143,7 +143,7 @@ public class KeyInterceptor : IKeyInterceptor, IDisposable
 
     private void OnKeyPressed(object sender, NativeKeyHookedEventArgs e)
     {
-        var state = e.KeyState.ToKeyState();
+        var state = e.KeyState.ToButtonState();
         var baseKey = (Key)e.KeyData.VirtualCode;
         var pressedKey = GetPressedKey(baseKey, e.KeyData.Flags);
         var pressedModifier = GetPressedModifiers(pressedKey);

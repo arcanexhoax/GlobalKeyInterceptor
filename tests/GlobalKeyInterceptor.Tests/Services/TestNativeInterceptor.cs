@@ -9,6 +9,8 @@ namespace GlobalKeyInterceptor.Tests.Services
     {
         public bool IsLastKeyHandled { get; private set; }
 
+        public bool IsLastMouseHandled { get; private set; }
+
         public event EventHandler<NativeKeyHookedEventArgs> KeyPressed;
         public event EventHandler<NativeMouseHookedEventArgs> MouseAction;
 
@@ -29,6 +31,20 @@ namespace GlobalKeyInterceptor.Tests.Services
             KeyPressed?.Invoke(this, e);
 
             IsLastKeyHandled = e.Handled;
+        }
+
+        public void RaiseMouseAction(NativeMouseMessage message, uint mouseData = 0, int x = 0, int y = 0, bool handled = false)
+        {
+            var input = new LowLevelMouseInputEvent
+            {
+                Position = new POINT(x, y),
+                MouseData = mouseData
+            };
+
+            var e = new NativeMouseHookedEventArgs(input, message) { Handled = handled };
+            MouseAction?.Invoke(this, e);
+
+            IsLastMouseHandled = e.Handled;
         }
 
         public void Dispose() { }

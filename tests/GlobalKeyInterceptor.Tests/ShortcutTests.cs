@@ -28,13 +28,13 @@ namespace GlobalKeyInterceptor.Tests
         }
 
         [Theory]
-        [InlineData("Ctrl + Shift + E", Key.E, KeyModifier.Ctrl | KeyModifier.Shift, KeyState.Up)]
-        [InlineData("alt shift win ctrl e", Key.E, KeyModifier.Win | KeyModifier.Ctrl | KeyModifier.Shift | KeyModifier.Alt, KeyState.Down)]
-        [InlineData("e", Key.E, KeyModifier.None, KeyState.Down)]
-        [InlineData("Home", Key.Home, KeyModifier.None, KeyState.Up)]
-        [InlineData("NumLeftArrow", Key.NumLeftArrow, KeyModifier.None, KeyState.Down)]
-        [InlineData("StandardPageUp", Key.StandardPageUp, KeyModifier.None, KeyState.Up)]
-        public void TryParse_ParsesShortcutStrings(string input, Key expectedKey, KeyModifier expectedModifier, KeyState state)
+        [InlineData("Ctrl + Shift + E", Key.E, KeyModifier.Ctrl | KeyModifier.Shift, ButtonState.Up)]
+        [InlineData("alt shift win ctrl e", Key.E, KeyModifier.Win | KeyModifier.Ctrl | KeyModifier.Shift | KeyModifier.Alt, ButtonState.Down)]
+        [InlineData("e", Key.E, KeyModifier.None, ButtonState.Down)]
+        [InlineData("Home", Key.Home, KeyModifier.None, ButtonState.Up)]
+        [InlineData("NumLeftArrow", Key.NumLeftArrow, KeyModifier.None, ButtonState.Down)]
+        [InlineData("StandardPageUp", Key.StandardPageUp, KeyModifier.None, ButtonState.Up)]
+        public void TryParse_ParsesShortcutStrings(string input, Key expectedKey, KeyModifier expectedModifier, ButtonState state)
         {
             var result = Shortcut.TryParse(input, state, out var shortcut);
             Assert.True(result);
@@ -47,7 +47,7 @@ namespace GlobalKeyInterceptor.Tests
         [Fact]
         public void TryParse_InvalidShortcutString_ReturnsFalse()
         {
-            var result = Shortcut.TryParse("e ctrl shift", KeyState.Up, out var shortcut);
+            var result = Shortcut.TryParse("e ctrl shift", ButtonState.Up, out var shortcut);
             Assert.False(result);
             Assert.Null(shortcut);
         }
@@ -55,7 +55,7 @@ namespace GlobalKeyInterceptor.Tests
         [Fact]
         public void Parse_InvalidShortcutString_ThrowsArgumentException()
         {
-            Assert.Throws<ArgumentException>(() => Shortcut.Parse("e ctrl shift", KeyState.Up));
+            Assert.Throws<ArgumentException>(() => Shortcut.Parse("e ctrl shift", ButtonState.Up));
         }
 
         [Theory]
@@ -87,11 +87,11 @@ namespace GlobalKeyInterceptor.Tests
         [Fact]
         public void Equals_And_OperatorEquals_WorkCorrectly()
         {
-            var s1 = new Shortcut(Key.E, KeyModifier.Ctrl | KeyModifier.Shift, KeyState.Up);
-            var s2 = new Shortcut(Key.E, KeyModifier.Ctrl | KeyModifier.Shift, KeyState.Up);
-            var s3 = new Shortcut(Key.E, KeyModifier.Ctrl, KeyState.Up);
-            var s4 = new Shortcut(Key.A, KeyModifier.Ctrl | KeyModifier.Shift, KeyState.Up);
-            var s5 = new Shortcut(Key.E, KeyModifier.Ctrl | KeyModifier.Shift, KeyState.Down);
+            var s1 = new Shortcut(Key.E, KeyModifier.Ctrl | KeyModifier.Shift, ButtonState.Up);
+            var s2 = new Shortcut(Key.E, KeyModifier.Ctrl | KeyModifier.Shift, ButtonState.Up);
+            var s3 = new Shortcut(Key.E, KeyModifier.Ctrl, ButtonState.Up);
+            var s4 = new Shortcut(Key.A, KeyModifier.Ctrl | KeyModifier.Shift, ButtonState.Up);
+            var s5 = new Shortcut(Key.E, KeyModifier.Ctrl | KeyModifier.Shift, ButtonState.Down);
 
             Assert.True(s1.Equals(s2));
             Assert.True(s1 == s2);

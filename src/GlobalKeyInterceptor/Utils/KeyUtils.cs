@@ -1,4 +1,4 @@
-﻿using GlobalKeyInterceptor.Native;
+using GlobalKeyInterceptor.Native;
 
 namespace GlobalKeyInterceptor.Utils;
 
@@ -25,9 +25,38 @@ public static class KeyUtils
     public static bool IsWinPressed => IsKeyPressed(Key.LeftWindows) || IsKeyPressed(Key.RightWindows);
 
     /// <summary>
+    /// Get all currently pressed mouse buttons
+    /// </summary>
+    public static MouseButtons PressedMouseButtons
+    {
+        get
+        {
+            var buttons = MouseButtons.None;
+
+            if (IsMouseButtonPressed(MouseButton.Left))
+                buttons |= MouseButtons.Left;
+            if (IsMouseButtonPressed(MouseButton.Right))
+                buttons |= MouseButtons.Right;
+            if (IsMouseButtonPressed(MouseButton.Middle))
+                buttons |= MouseButtons.Middle;
+            if (IsMouseButtonPressed(MouseButton.XButton1))
+                buttons |= MouseButtons.XButton1;
+            if (IsMouseButtonPressed(MouseButton.XButton2))
+                buttons |= MouseButtons.XButton2;
+
+            return buttons;
+        }
+    }
+
+    /// <summary>
     /// Check if the specified key is pressed
     /// </summary>
     public static bool IsKeyPressed(Key key) => (NativeMethods.GetAsyncKeyState((uint)key) & 0x8000) > 0;
+
+    /// <summary>
+    /// Check if the specified mouse button is pressed
+    /// </summary>
+    public static bool IsMouseButtonPressed(MouseButton button) => (NativeMethods.GetAsyncKeyState((uint)button) & 0x8000) > 0;
 }
 
 internal interface IKeyUtilsService
@@ -36,6 +65,7 @@ internal interface IKeyUtilsService
     bool IsShiftPressed { get; }
     bool IsAltPressed { get; }
     bool IsWinPressed { get; }
+    MouseButtons PressedMouseButtons { get; }
 }
 
 internal class KeyUtilsService : IKeyUtilsService
@@ -44,4 +74,6 @@ internal class KeyUtilsService : IKeyUtilsService
     public bool IsShiftPressed => KeyUtils.IsShiftPressed;
     public bool IsAltPressed => KeyUtils.IsAltPressed;
     public bool IsWinPressed => KeyUtils.IsWinPressed;
+
+    public MouseButtons PressedMouseButtons => KeyUtils.PressedMouseButtons;
 }

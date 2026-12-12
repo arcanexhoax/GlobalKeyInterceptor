@@ -11,5 +11,7 @@ namespace GlobalKeyInterceptor.Tests.Services
         public bool IsAltPressed { get; set; }
 
         public bool IsWinPressed { get; set; }
+
+        public MouseButtons PressedMouseButtons { get; set; }
     }
 }

@@ -35,7 +35,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 nativeInterceptor.RaiseKeyPressed(vkCode, keyState);
 
                 Assert.Equal(result, shortcut?.Key.GetBaseKey());
-                Assert.Equal(keyState.ToKeyState(), shortcut?.State);
+                Assert.Equal(keyState.ToButtonState(), shortcut?.State);
             }
         }
 
@@ -76,7 +76,7 @@ namespace GlobalKeyInterceptor.Tests.Services
                 nativeInterceptor.RaiseKeyPressed(vkCode, keyState, flag);
 
                 Assert.Equal(expectedKey, shortcut?.Key);
-                Assert.Equal(keyState.ToKeyState(), shortcut?.State);
+                Assert.Equal(keyState.ToButtonState(), shortcut?.State);
             }
         }
 

@@ -18,14 +18,14 @@ public class Shortcut
     public KeyModifier Modifier { get; }
 
     /// <summary> Intercepted state of the specified key. </summary>
-    /// <remarks> It does not apply to modifiers. Default value is <see cref="KeyState.Up"/> </remarks>
-    public KeyState State { get; }
+    /// <remarks> It does not apply to modifiers. Default value is <see cref="ButtonState.Up"/> </remarks>
+    public ButtonState State { get; }
 
     /// <param name="key">Intercepted key. If the key specified as Ctrl/Shift/Alt/Win, then the corresponding modifier will be ignored.</param>
     /// <param name="modifier">A modifier of the intercepted shortcut. Use "|" to set multiple modifiers.</param>
     /// <param name="state">Intercepted state of the specified key.</param>
     /// <param name="name">A name of the shortcut.</param>
-    public Shortcut(Key key, KeyModifier modifier = KeyModifier.None, KeyState state = KeyState.Up)
+    public Shortcut(Key key, KeyModifier modifier = KeyModifier.None, ButtonState state = ButtonState.Up)
     {
         if (key.IsCtrl() && modifier.HasCtrl())
             modifier -= KeyModifier.Ctrl;
@@ -48,7 +48,7 @@ public class Shortcut
     /// <param name="state">A key state of the desired <see cref="Shortcut"/> value.</param>
     /// <returns>The result value of the conversion</returns>
     /// <exception cref="ArgumentException"/>
-    public static Shortcut Parse(string shortcutStr, KeyState state)
+    public static Shortcut Parse(string shortcutStr, ButtonState state)
     {
         if (!TryParse(shortcutStr, state, out var shortcut))
             throw new ArgumentException($"Failed to parse {shortcutStr}");
@@ -63,7 +63,7 @@ public class Shortcut
     /// <param name="state">A key state of the desired <see cref="Shortcut"/> value.</param>
     /// <param name="shortcut">The result value of the conversion</param>
     /// <returns>true if <paramref name="shortcutStr"/> was converted successfully; otherwise, false.</returns>
-    public static bool TryParse(string shortcutStr, KeyState state, out Shortcut shortcut)
+    public static bool TryParse(string shortcutStr, ButtonState state, out Shortcut shortcut)
     {
         shortcut = null;
 

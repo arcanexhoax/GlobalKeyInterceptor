@@ -35,7 +35,7 @@ interceptor.ShortcutPressed += (_, e) =>
 
 ### Intercept only specified keystrokes/shortcuts
 ```cs
-interceptor.RegisterShortcut(new Shortcut(Key.R, state: KeyState.Down), () => Console.WriteLine("R is down"));
+interceptor.RegisterShortcut(new Shortcut(Key.R, state: ButtonState.Down), () => Console.WriteLine("R is down"));
 interceptor.RegisterShortcut(new Shortcut(Key.Alt, KeyModifier.Ctrl), () => Console.WriteLine("Modifier + Modifier as a simple key"));
 interceptor.RegisterShortcut(new Shortcut(Key.D, KeyModifier.Ctrl | KeyModifier.Alt | KeyModifier.Shift | KeyModifier.Win), () =>
 {

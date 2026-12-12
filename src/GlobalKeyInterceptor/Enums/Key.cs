@@ -1,5 +1,6 @@
-﻿namespace GlobalKeyInterceptor;
+namespace GlobalKeyInterceptor;
 
+/// <summary> Keyboard key identifiers based on Windows virtual-key codes, with custom values for distinct physical key variants. </summary>
 public enum Key
 {
     Backspace = 0x8,
@@ -251,7 +252,7 @@ public enum Key
     /// <summary>
     /// The "[ {" key
     /// </summary>
-    OpenBracket = 0xDB, 
+    OpenBracket = 0xDB,
     /// <summary>
     /// The "\ |" key
     /// </summary>
@@ -264,7 +265,7 @@ public enum Key
     /// The ' " key
     /// </summary>
     Quote = 0xDE,
-    Oem8 = 0xDF,  
+    Oem8 = 0xDF,
     Oem102 = 0xE2,
     Process = 0xE5,
     Packet = 0xE7,
