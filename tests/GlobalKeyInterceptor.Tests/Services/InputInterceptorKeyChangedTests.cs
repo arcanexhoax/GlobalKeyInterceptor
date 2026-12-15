@@ -94,13 +94,16 @@ namespace GlobalKeyInterceptor.Tests.Services
             KeyChangedEventArgs keyChanged = null;
 
             var nativeInterceptor = new TestNativeInterceptor();
-            var keyUtilsService = new TestKeyUtilsService
-            {
-                IsCtrlPressed = ctrl,
-                IsShiftPressed = shift,
-                IsAltPressed = alt,
-                IsWinPressed = win
-            };
+            var keyUtilsService = new TestKeyUtilsService();
+
+            if (ctrl)
+                keyUtilsService.PressedModifierKeys.Add(Key.LeftCtrl);
+            if (shift)
+                keyUtilsService.PressedModifierKeys.Add(Key.LeftShift);
+            if (alt)
+                keyUtilsService.PressedModifierKeys.Add(Key.LeftAlt);
+            if (win)
+                keyUtilsService.PressedModifierKeys.Add(Key.LeftWindows);
 
             using (var keyInterceptor = new InputInterceptor(nativeInterceptor, keyUtilsService))
             {

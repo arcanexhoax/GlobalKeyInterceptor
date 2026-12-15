@@ -3,6 +3,7 @@ using GlobalKeyInterceptor.Models;
 using GlobalKeyInterceptor.Native;
 using GlobalKeyInterceptor.Utils;
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Drawing;
 
@@ -53,6 +54,7 @@ public class InputInterceptor : IInputInterceptor
 {
     private readonly INativeInterceptor _interceptor;
     private readonly IKeyUtilsService _keyUtilsService;
+    private readonly HashSet<Key> _pressedModifierKeys;
 
     private MouseButtons? _pressedMouseButtons;
     private Point? _previousMousePosition;
@@ -74,6 +76,8 @@ public class InputInterceptor : IInputInterceptor
     {
         _interceptor = nativeInterceptor;
         _keyUtilsService = keyUtilsService;
+        _pressedModifierKeys = keyUtilsService.PressedModifierKeys;
+
         _interceptor.KeyPressed += OnKeyPressed;
         _interceptor.MouseAction += OnMouseAction;
     }
@@ -88,6 +92,15 @@ public class InputInterceptor : IInputInterceptor
         var state = e.KeyState.ToButtonState();
         var baseKey = (Key)e.KeyData.VirtualCode;
         var pressedKey = GetPressedKey(baseKey, e.KeyData.Flags);
+
+        if (baseKey.IsModifier())
+        {
+            if (state == ButtonState.Down)
+                _pressedModifierKeys.Add(baseKey);
+            else
+                _pressedModifierKeys.Remove(baseKey);
+        }
+
         var pressedModifier = GetPressedModifiers(pressedKey);
 
         Debug.WriteLine($"Key {pressedKey}. State: {state}");
@@ -188,14 +201,17 @@ public class InputInterceptor : IInputInterceptor
         var pressedModifier = KeyModifier.None;
 
         // If a modifier specified as a key, then we ignore it as a modifier
-        if (!pressedKey.IsCtrl() && _keyUtilsService.IsCtrlPressed)
-            pressedModifier |= KeyModifier.Ctrl;
-        if (!pressedKey.IsShift() && _keyUtilsService.IsShiftPressed)
-            pressedModifier |= KeyModifier.Shift;
-        if (!pressedKey.IsAlt() && _keyUtilsService.IsAltPressed)
-            pressedModifier |= KeyModifier.Alt;
-        if (!pressedKey.IsWin() && _keyUtilsService.IsWinPressed)
-            pressedModifier |= KeyModifier.Win;
+        foreach (var key in _pressedModifierKeys)
+        {
+            if (!pressedKey.IsCtrl() && key.IsCtrl())
+                pressedModifier |= KeyModifier.Ctrl;
+            if (!pressedKey.IsShift() && key.IsShift())
+                pressedModifier |= KeyModifier.Shift;
+            if (!pressedKey.IsAlt() && key.IsAlt())
+                pressedModifier |= KeyModifier.Alt;
+            if (!pressedKey.IsWin() && key.IsWin())
+                pressedModifier |= KeyModifier.Win;
+        }
 
         return pressedModifier;
     }

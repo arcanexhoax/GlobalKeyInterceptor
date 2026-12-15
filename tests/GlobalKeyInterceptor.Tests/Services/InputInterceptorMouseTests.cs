@@ -1,5 +1,6 @@
 using GlobalKeyInterceptor.Enums;
 using GlobalKeyInterceptor.Utils;
+using System.Collections.Generic;
 using System.Drawing;
 using Xunit;
 
@@ -152,10 +153,7 @@ namespace GlobalKeyInterceptor.Tests.Services
             var keys = new TestKeyUtilsService
             {
                 PressedMouseButtons = MouseButtons.Left | MouseButtons.Right | MouseButtons.Middle | MouseButtons.XButton1 | MouseButtons.XButton2,
-                IsCtrlPressed = true,
-                IsAltPressed = true,
-                IsShiftPressed = true,
-                IsWinPressed = true
+                PressedModifierKeys = new HashSet<Key> { Key.LeftCtrl, Key.LeftAlt, Key.LeftShift, Key.LeftWindows }
             };
 
             using (var interceptor = new InputInterceptor(native, keys))

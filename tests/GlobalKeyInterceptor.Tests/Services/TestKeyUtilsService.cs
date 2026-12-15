@@ -1,16 +1,11 @@
 using GlobalKeyInterceptor.Utils;
+using System.Collections.Generic;
 
 namespace GlobalKeyInterceptor.Tests.Services
 {
     internal class TestKeyUtilsService : IKeyUtilsService
     {
-        public bool IsCtrlPressed { get; set; }
-
-        public bool IsShiftPressed { get; set; }
-
-        public bool IsAltPressed { get; set; }
-
-        public bool IsWinPressed { get; set; }
+        public HashSet<Key> PressedModifierKeys { get; set; } = new HashSet<Key>();
 
         public MouseButtons PressedMouseButtons { get; set; }
     }

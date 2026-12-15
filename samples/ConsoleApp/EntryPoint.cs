@@ -1,23 +1,67 @@
 using GlobalKeyInterceptor;
+using GlobalKeyInterceptor.Utils;
 
 using var interceptor = new InputInterceptor();
 
 interceptor.KeyChanged += OnKeyChanged;
-interceptor.MouseButtonChanged += (_, e) => Console.WriteLine($"Mouse {e.Button} {e.State}; held: {e.PressedButtons}; {e.Modifier}; {e.Position}");
-interceptor.MouseWheel += (_, e) => Console.WriteLine($"Wheel {e.Delta}; horizontal: {e.IsHorizontal}; {e.Position}");
-interceptor.MouseMoved += (_, e) => Console.WriteLine($"Mouse {e.Position}; delta: {e.Delta}");
+interceptor.MouseButtonChanged += OnMouseButtonChanged;
+interceptor.MouseWheel += OnMouseWheel;
+interceptor.MouseMoved += OnMouseMoved;
 
 Thread.Sleep(Timeout.Infinite);
 
 void OnKeyChanged(object? sender, KeyChangedEventArgs e)
 {
-    Console.WriteLine($"{e.Modifier} + {e.Key} {e.State}");
+    Console.WriteLine($"{ShortcutUtils.ToString(e.Key, e.Modifier)} {e.State}");
 
     if (e is { Key: Key.R, Modifier: KeyModifier.Ctrl, State: ButtonState.Down })
     {
-        Console.WriteLine("Ctrl + R is down");
+        Console.WriteLine("Handle Ctrl + R");
 
         // Prevent other applications from receiving this key input.
+        e.IsHandled = true;
+    }
+}
+
+void OnMouseButtonChanged(object? sender, MouseButtonChangedEventArgs e)
+{
+    var shortcut = $"{(e.Modifier is KeyModifier.None ? "" : $"{e.Modifier} + ")}{e.Button}";
+    Console.WriteLine($"Mouse {e.Button} {e.State}. Shortcut: {shortcut}; {e.Position}");
+
+    if (e is { Button: MouseButton.Left, Modifier: KeyModifier.Ctrl, State: ButtonState.Down })
+    {
+        Console.WriteLine("Handle Ctrl + LMB");
+
+        // Prevent other applications from receiving this mouse input.
+        e.IsHandled = true;
+    }
+}
+
+void OnMouseWheel(object? sender, MouseWheelEventArgs e)
+{
+    var wheel = e.IsHorizontal ? "Horizontal Wheel" : "Wheel";
+    var shortcut = $"{(e.Modifier is KeyModifier.None ? "" : $"{e.Modifier} + ")}{wheel}";
+    Console.WriteLine($"Mouse \"{shortcut}\" {e.Delta}; {e.Position}");
+
+    if (e is { IsHorizontal: false, Modifier: KeyModifier.Ctrl, Delta: > 0 })
+    {
+        Console.WriteLine("Handle Ctrl + Wheel Up");
+
+        // Prevent other applications from receiving this mouse input.
+        //e.IsHandled = true;
+    }
+}
+
+void OnMouseMoved(object? sender, MouseMovedEventArgs e)
+{
+    var shortcut = $"{(e.Modifier is KeyModifier.None ? "" : $"{e.Modifier} + ")}Move";
+    Console.WriteLine($"Mouse \"{shortcut}\" {e.Delta}; {e.Position}");
+
+    if (e is { Modifier: KeyModifier.Ctrl, Delta.X: > 0 })
+    {
+        Console.WriteLine("Handle Ctrl + Mouse Move Right");
+
+        // Prevent other applications from receiving this mouse input.
         e.IsHandled = true;
     }
 }
