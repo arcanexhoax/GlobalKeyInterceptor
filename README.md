@@ -4,11 +4,12 @@
 [![Downloads](https://img.shields.io/nuget/dt/GlobalKeyInterceptor.svg?label=Downloads)](https://www.nuget.org/packages/GlobalKeyInterceptor/)
 [![License](https://img.shields.io/github/license/arcanexhoax/GlobalKeyInterceptor.svg?color=00b542&label=License)](https://raw.githubusercontent.com/arcanexhoax/GlobalKeyInterceptor/master/LICENSE)
 
-It's a simple to use library that allows you to intercept keystrokes or shortcuts in the system.
+It's a simple to use library that allows you to intercept keyboard and mouse input in the system.
 
 ## Features 
-- Intercept specified keys and shortcuts or intercept every keystroke
-- Possibility to "eat" pressed key
+- Intercept key presses and releases, mouse button changes, wheel scrolling and mouse movement
+- Inspect keyboard modifiers, pressed mouse buttons and cursor coordinates on mouse events
+- Prevent intercepted input from reaching other applications with `IsHandled`
 - Works on any Windows application platforms (WPF/WinForms/Console)
 
 ## Installation
@@ -25,25 +26,32 @@ using GlobalKeyInterceptor;
 
 ### Intercept everything
 ```cs
-using var interceptor = new KeyInterceptor();
+using var interceptor = new InputInterceptor();
 
-interceptor.ShortcutPressed += (_, e) =>
+interceptor.KeyChanged += (_, e) =>
 {
-    Console.WriteLine($"{e.Shortcut} {e.Shortcut.State}");
+    Console.WriteLine($"{e.Modifier} + {e.Key} {e.State}");
+};
+
+interceptor.MouseButtonChanged += (_, e) => Console.WriteLine($"{e.Button} {e.State}; held: {e.PressedButtons}; {e.Modifier}; {e.Position}");
+interceptor.MouseWheel += (_, e) => Console.WriteLine($"Wheel {e.Delta}; horizontal: {e.IsHorizontal}; {e.Position}");
+interceptor.MouseMoved += (_, e) => Console.WriteLine($"Mouse {e.Position}; delta: {e.Delta}");
+```
+
+### Filter and handle keyboard input
+```cs
+interceptor.KeyChanged += (_, e) =>
+{
+    if (e.Key != Key.R || e.Modifier != KeyModifier.Ctrl || e.State != ButtonState.Down)
+        return;
+
+    Console.WriteLine("Ctrl + R is down");
+
+    // Prevent other applications from receiving this key input.
+    e.IsHandled = true;
 };
 ```
 
-### Intercept only specified keystrokes/shortcuts
-```cs
-interceptor.RegisterShortcut(new Shortcut(Key.R, state: ButtonState.Down), () => Console.WriteLine("R is down"));
-interceptor.RegisterShortcut(new Shortcut(Key.Alt, KeyModifier.Ctrl), () => Console.WriteLine("Modifier + Modifier as a simple key"));
-interceptor.RegisterShortcut(new Shortcut(Key.D, KeyModifier.Ctrl | KeyModifier.Alt | KeyModifier.Shift | KeyModifier.Win), () =>
-{
-    Console.WriteLine("Every modifier + D");
-
-    // Return true if you want to "eat" the pressed key
-    return true;
-});
-```
+Handlers run synchronously on the library's background thread. Keep them short so `IsHandled` can take effect; use the UI dispatcher to update UI controls.
 
 Full example you can find [here](https://github.com/arcanexhoax/GlobalKeyInterceptor/blob/main/samples/ConsoleApp/EntryPoint.cs) 

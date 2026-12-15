@@ -4,6 +4,7 @@ using GlobalKeyInterceptor.Native;
 using GlobalKeyInterceptor.Utils;
 using System;
 using System.Diagnostics;
+using System.Drawing;
 
 namespace GlobalKeyInterceptor;
 
@@ -39,10 +40,10 @@ public interface IInputInterceptor : IDisposable
     event EventHandler<MouseWheelEventArgs> MouseWheel;
 
     /// <summary>
-    /// Invoked when the mouse moves.
+    /// Invoked when the mouse moves, with its position and displacement in screen coordinates.
     /// Handlers run on the library's background thread and must return promptly for IsHandled to take effect.
     /// </summary>
-    event EventHandler<MouseEventArgs> MouseMoved;
+    event EventHandler<MouseMovedEventArgs> MouseMoved;
 }
 
 /// <summary>
@@ -54,6 +55,7 @@ public class InputInterceptor : IInputInterceptor
     private readonly IKeyUtilsService _keyUtilsService;
 
     private MouseButtons? _pressedMouseButtons;
+    private Point? _previousMousePosition;
     private bool _disposed;
 
     /// <inheritdoc/>
@@ -66,7 +68,7 @@ public class InputInterceptor : IInputInterceptor
     public event EventHandler<MouseWheelEventArgs> MouseWheel;
 
     /// <inheritdoc/>
-    public event EventHandler<MouseEventArgs> MouseMoved;
+    public event EventHandler<MouseMovedEventArgs> MouseMoved;
 
     internal InputInterceptor(INativeInterceptor nativeInterceptor, IKeyUtilsService keyUtilsService)
     {
@@ -108,8 +110,15 @@ public class InputInterceptor : IInputInterceptor
         switch (e.MouseMessage)
         {
             case NativeMouseMessage.Move:
-                eventArgs = new MouseEventArgs(pressedButtons, modifier, position);
-                MouseMoved?.Invoke(this, eventArgs);
+                var moveDelta = _previousMousePosition is { X: var prevX, Y: var prevY }
+                    ? new Point(position.X - prevX, position.Y - prevY)
+                    : Point.Empty;
+                _previousMousePosition = position;
+
+                var moveArgs = new MouseMovedEventArgs(moveDelta, pressedButtons, modifier, position);
+                eventArgs = moveArgs;
+
+                MouseMoved?.Invoke(this, moveArgs);
                 break;
 
             case NativeMouseMessage.Wheel:

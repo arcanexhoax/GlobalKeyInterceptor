@@ -42,6 +42,80 @@ namespace GlobalKeyInterceptor.Tests.Services
             }
         }
 
+        [Fact]
+        public void FirstMoveHasZeroDelta()
+        {
+            var native = new TestNativeInterceptor();
+
+            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            {
+                MouseMovedEventArgs received = null;
+                interceptor.MouseMoved += (_, e) => received = e;
+
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: -300, y: 200);
+
+                Assert.NotNull(received);
+                Assert.Equal(new Point(-300, 200), received.Position);
+                Assert.Equal(Point.Empty, received.Delta);
+            }
+        }
+
+        [Theory]
+        [InlineData(false)]
+        [InlineData(true)]
+        public void MoveDeltaUsesPreviousMoveRegardlessOfHandled(bool handled)
+        {
+            var native = new TestNativeInterceptor();
+
+            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            {
+                MouseMovedEventArgs received = null;
+                interceptor.MouseMoved += (_, e) =>
+                {
+                    received = e;
+                    e.IsHandled = handled;
+                };
+
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: -300, y: 200);
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: -280, y: 170);
+
+                Assert.Equal(new Point(20, -30), received.Delta);
+                Assert.Equal(new Point(-280, 170), received.Position);
+                Assert.Equal(handled, native.IsLastMouseHandled);
+
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: -310, y: 220);
+
+                Assert.Equal(new Point(-30, 50), received.Delta);
+
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: -310, y: 220);
+
+                Assert.Equal(Point.Empty, received.Delta);
+            }
+        }
+
+        [Fact]
+        public void OtherMouseEventsDoNotChangeMoveDeltaOrigin()
+        {
+            var native = new TestNativeInterceptor();
+
+            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            {
+                MouseMovedEventArgs received = null;
+                interceptor.MouseMoved += (_, e) => received = e;
+
+                native.RaiseMouseAction(NativeMouseMessage.LeftButtonDown, x: 100, y: 200);
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: 110, y: 220);
+
+                Assert.Equal(Point.Empty, received.Delta);
+
+                native.RaiseMouseAction(NativeMouseMessage.Wheel, x: 120, y: 230);
+                native.RaiseMouseAction(NativeMouseMessage.LeftButtonUp, x: 130, y: 240);
+                native.RaiseMouseAction(NativeMouseMessage.Move, x: 140, y: 250);
+
+                Assert.Equal(new Point(30, 30), received.Delta);
+            }
+        }
+
         [Theory]
         [InlineData(NativeMouseMessage.Wheel, 120, false)]
         [InlineData(NativeMouseMessage.Wheel, -120, false)]

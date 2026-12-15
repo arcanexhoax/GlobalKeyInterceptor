@@ -4,7 +4,7 @@
 		<TargetFramework>netstandard2.0</TargetFramework>
 		<LangVersion>14</LangVersion>
 		<Authors>hoax</Authors>
-		<Description>A simple to use library that allows you to intercept keystrokes or shortcuts in the system. You can find an example of the library in the readme or on the repository page.</Description>
+		<Description>A simple to use library that allows you to intercept keyboard and mouse input in the system. You can find an example of the library in the readme or on the repository page.</Description>
 		<Version>1.3.2</Version>
 		<Product>GlobalKeyInterceptor</Product>
 		<Title>GlobalKeyInterceptor</Title>
