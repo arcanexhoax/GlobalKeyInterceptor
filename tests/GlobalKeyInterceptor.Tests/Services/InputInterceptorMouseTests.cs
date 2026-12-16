@@ -26,8 +26,10 @@ namespace GlobalKeyInterceptor.Tests.Services
             var buttons = MouseButtons.Left | MouseButtons.Right | MouseButtons.Middle | MouseButtons.XButton1 | MouseButtons.XButton2;
             var keys = new TestKeyUtilsService { PressedMouseButtons = state == ButtonState.Down ? buttons & ~buttonFlag : buttons };
 
-            using (var interceptor = new InputInterceptor(native, keys))
+            using (var interceptor = new InputInterceptor(_ => native, keys))
             {
+                interceptor.Start();
+
                 MouseButtonChangedEventArgs received = null;
                 interceptor.MouseButtonChanged += (_, e) => received = e;
                 interceptor.MouseMoved += (_, __) => Assert.Fail("Unexpected move event.");
@@ -48,8 +50,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 MouseMovedEventArgs received = null;
                 interceptor.MouseMoved += (_, e) => received = e;
 
@@ -68,8 +72,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 MouseMovedEventArgs received = null;
                 interceptor.MouseMoved += (_, e) =>
                 {
@@ -99,8 +105,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 MouseMovedEventArgs received = null;
                 interceptor.MouseMoved += (_, e) => received = e;
 
@@ -127,8 +135,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 MouseWheelEventArgs received = null;
                 interceptor.MouseWheel += (_, e) => received = e;
                 interceptor.MouseButtonChanged += (_, __) => Assert.Fail("Unexpected button event.");
@@ -156,8 +166,10 @@ namespace GlobalKeyInterceptor.Tests.Services
                 PressedModifierKeys = new HashSet<Key> { Key.LeftCtrl, Key.LeftAlt, Key.LeftShift, Key.LeftWindows }
             };
 
-            using (var interceptor = new InputInterceptor(native, keys))
+            using (var interceptor = new InputInterceptor(_ => native, keys))
             {
+                interceptor.Start();
+
                 MouseEventArgs received = null;
                 interceptor.MouseMoved += (_, e) => received = e;
                 interceptor.MouseWheel += (_, e) => received = e;
@@ -189,8 +201,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 interceptor.MouseMoved += (_, e) => e.IsHandled = false;
                 interceptor.MouseWheel += (_, e) => e.IsHandled = false;
                 interceptor.MouseButtonChanged += (_, e) => e.IsHandled = false;
@@ -207,8 +221,10 @@ namespace GlobalKeyInterceptor.Tests.Services
             var native = new TestNativeInterceptor();
             var keys = new TestKeyUtilsService { PressedMouseButtons = MouseButtons.Right };
 
-            using (var interceptor = new InputInterceptor(native, keys))
+            using (var interceptor = new InputInterceptor(_ => native, keys))
             {
+                interceptor.Start();
+
                 MouseEventArgs received = null;
                 interceptor.MouseButtonChanged += (_, e) => e.IsHandled = true;
                 interceptor.MouseMoved += (_, e) => received = e;
@@ -234,7 +250,9 @@ namespace GlobalKeyInterceptor.Tests.Services
         public void DisposeClearsMouseHandlers()
         {
             var native = new TestNativeInterceptor();
-            var interceptor = new InputInterceptor(native, new TestKeyUtilsService());
+            var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService());
+
+            interceptor.Start();
             interceptor.MouseMoved += (_, __) => Assert.Fail("Handler invoked after disposal.");
             interceptor.MouseWheel += (_, __) => Assert.Fail("Handler invoked after disposal.");
             interceptor.MouseButtonChanged += (_, __) => Assert.Fail("Handler invoked after disposal.");

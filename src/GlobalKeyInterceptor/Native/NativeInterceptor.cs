@@ -22,6 +22,7 @@ internal class NativeInterceptor : INativeInterceptor, IDisposable
     public const int WH_KEYBOARD_LL = 13;
     public const int WH_MOUSE_LL = 14;
 
+    private readonly InputDevice _devices;
     private readonly Thread _thread;
 
     private IntPtr _keyboardHookHandle;
@@ -34,8 +35,10 @@ internal class NativeInterceptor : INativeInterceptor, IDisposable
     public event EventHandler<NativeKeyHookedEventArgs> KeyPressed;
     public event EventHandler<NativeMouseHookedEventArgs> MouseAction;
 
-    public NativeInterceptor()
+    public NativeInterceptor(InputDevice devices)
     {
+        _devices = devices;
+
         var started = new TaskCompletionSource<bool>();
 
         _thread = new Thread(() => RunMessageLoop(started)) { IsBackground = true };
@@ -99,15 +102,21 @@ internal class NativeInterceptor : INativeInterceptor, IDisposable
         if (_user32LibraryHandle == IntPtr.Zero)
             throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to load library 'User32.dll'.");
 
-        _keyboardHookHandle = NativeMethods.SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardHookProc, _user32LibraryHandle, 0);
+        if (_devices.HasFlag(InputDevice.Keyboard))
+        {
+            _keyboardHookHandle = NativeMethods.SetWindowsHookEx(WH_KEYBOARD_LL, _keyboardHookProc, _user32LibraryHandle, 0);
 
-        if (_keyboardHookHandle == IntPtr.Zero)
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to adjust keyboard hooks.");
+            if (_keyboardHookHandle == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to adjust keyboard hooks.");
+        }
 
-        _mouseHookHandle = NativeMethods.SetWindowsHookEx(WH_MOUSE_LL, _mouseHookProc, _user32LibraryHandle, 0);
+        if (_devices.HasFlag(InputDevice.Mouse))
+        {
+            _mouseHookHandle = NativeMethods.SetWindowsHookEx(WH_MOUSE_LL, _mouseHookProc, _user32LibraryHandle, 0);
 
-        if (_mouseHookHandle == IntPtr.Zero)
-            throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to adjust mouse hooks.");
+            if (_mouseHookHandle == IntPtr.Zero)
+                throw new Win32Exception(Marshal.GetLastWin32Error(), "Failed to adjust mouse hooks.");
+        }
     }
 
     private void ReleaseHook()

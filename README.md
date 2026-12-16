@@ -36,6 +36,8 @@ interceptor.KeyChanged += (_, e) =>
 interceptor.MouseButtonChanged += (_, e) => Console.WriteLine($"{e.Button} {e.State}; held: {e.PressedButtons}; {e.Modifier}; {e.Position}");
 interceptor.MouseWheel += (_, e) => Console.WriteLine($"Wheel {e.Delta}; horizontal: {e.IsHorizontal}; {e.Position}");
 interceptor.MouseMoved += (_, e) => Console.WriteLine($"Mouse {e.Position}; delta: {e.Delta}");
+
+interceptor.Start();
 ```
 
 ### Filter and handle keyboard input

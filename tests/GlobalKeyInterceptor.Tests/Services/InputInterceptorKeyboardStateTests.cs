@@ -7,6 +7,40 @@ namespace GlobalKeyInterceptor.Tests.Services
     public class InputInterceptorKeyboardStateTests
     {
         [Theory]
+        [InlineData(NativeMouseMessage.Move)]
+        [InlineData(NativeMouseMessage.Wheel)]
+        [InlineData(NativeMouseMessage.HorizontalWheel)]
+        [InlineData(NativeMouseMessage.LeftButtonDown)]
+        internal void MouseOnlyEventsReadCurrentKeyboardModifiers(NativeMouseMessage message)
+        {
+            var native = new TestNativeInterceptor();
+            var keys = new TestKeyUtilsService { PressedModifierKeys = new HashSet<Key> { Key.LeftCtrl } };
+
+            using (var interceptor = new InputInterceptor(_ => native, keys))
+            {
+                MouseEventArgs received = null;
+                interceptor.MouseMoved += (_, e) => received = e;
+                interceptor.MouseWheel += (_, e) => received = e;
+                interceptor.MouseButtonChanged += (_, e) => received = e;
+
+                interceptor.Start(InputDevice.Mouse);
+                native.RaiseMouseAction(message);
+
+                Assert.Equal(KeyModifier.Ctrl, received.Modifier);
+
+                keys.PressedModifierKeys = new HashSet<Key> { Key.RightAlt, Key.RightShift, Key.RightWindows };
+                native.RaiseMouseAction(message);
+
+                Assert.Equal(KeyModifier.Alt | KeyModifier.Shift | KeyModifier.Win, received.Modifier);
+
+                keys.PressedModifierKeys = new HashSet<Key>();
+                native.RaiseMouseAction(message);
+
+                Assert.Equal(KeyModifier.None, received.Modifier);
+            }
+        }
+
+        [Theory]
         [InlineData(Key.Ctrl, KeyModifier.Ctrl)]
         [InlineData(Key.LeftCtrl, KeyModifier.Ctrl)]
         [InlineData(Key.RightCtrl, KeyModifier.Ctrl)]
@@ -22,8 +56,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 KeyChangedEventArgs received = null;
                 interceptor.KeyChanged += (_, e) =>
                 {
@@ -61,8 +97,10 @@ namespace GlobalKeyInterceptor.Tests.Services
             var native = new TestNativeInterceptor();
             var keys = new TestKeyUtilsService { PressedModifierKeys = new HashSet<Key> { left, right } };
 
-            using (var interceptor = new InputInterceptor(native, keys))
+            using (var interceptor = new InputInterceptor(_ => native, keys))
             {
+                interceptor.Start();
+
                 KeyChangedEventArgs received = null;
                 interceptor.KeyChanged += (_, e) => received = e;
 
@@ -88,8 +126,10 @@ namespace GlobalKeyInterceptor.Tests.Services
             var native = new TestNativeInterceptor();
             var keys = new TestKeyUtilsService { PressedModifierKeys = new HashSet<Key> { Key.LeftCtrl } };
 
-            using (var interceptor = new InputInterceptor(native, keys))
+            using (var interceptor = new InputInterceptor(_ => native, keys))
             {
+                interceptor.Start();
+
                 MouseEventArgs received = null;
                 interceptor.MouseMoved += (_, e) => received = e;
                 interceptor.MouseWheel += (_, e) => received = e;
@@ -119,8 +159,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 MouseMovedEventArgs received = null;
                 interceptor.MouseMoved += (_, e) => received = e;
 
@@ -142,8 +184,10 @@ namespace GlobalKeyInterceptor.Tests.Services
         {
             var native = new TestNativeInterceptor();
 
-            using (var interceptor = new InputInterceptor(native, new TestKeyUtilsService()))
+            using (var interceptor = new InputInterceptor(_ => native, new TestKeyUtilsService()))
             {
+                interceptor.Start();
+
                 MouseMovedEventArgs received = null;
                 interceptor.MouseMoved += (_, e) => received = e;
                 interceptor.KeyChanged += (_, e) => native.RaiseMouseAction(NativeMouseMessage.Move);

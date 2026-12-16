@@ -28,8 +28,9 @@ namespace GlobalKeyInterceptor.Tests.Services
             var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new InputInterceptor(nativeInterceptor, keyUtilsService))
+            using (var keyInterceptor = new InputInterceptor(_ => nativeInterceptor, keyUtilsService))
             {
+                keyInterceptor.Start();
                 keyInterceptor.KeyChanged += (_, e) => keyChanged = e;
 
                 nativeInterceptor.RaiseKeyPressed(vkCode, keyState);
@@ -69,8 +70,9 @@ namespace GlobalKeyInterceptor.Tests.Services
             var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new InputInterceptor(nativeInterceptor, keyUtilsService))
+            using (var keyInterceptor = new InputInterceptor(_ => nativeInterceptor, keyUtilsService))
             {
+                keyInterceptor.Start();
                 keyInterceptor.KeyChanged += (_, e) => keyChanged = e;
 
                 nativeInterceptor.RaiseKeyPressed(vkCode, keyState, flag);
@@ -105,8 +107,9 @@ namespace GlobalKeyInterceptor.Tests.Services
             if (win)
                 keyUtilsService.PressedModifierKeys.Add(Key.LeftWindows);
 
-            using (var keyInterceptor = new InputInterceptor(nativeInterceptor, keyUtilsService))
+            using (var keyInterceptor = new InputInterceptor(_ => nativeInterceptor, keyUtilsService))
             {
+                keyInterceptor.Start();
                 keyInterceptor.KeyChanged += (_, e) => keyChanged = e;
 
                 nativeInterceptor.RaiseKeyPressed(vkCode, NativeKeyState.KeyDown);
@@ -124,8 +127,9 @@ namespace GlobalKeyInterceptor.Tests.Services
             var nativeInterceptor = new TestNativeInterceptor();
             var keyUtilsService = new TestKeyUtilsService();
 
-            using (var keyInterceptor = new InputInterceptor(nativeInterceptor, keyUtilsService))
+            using (var keyInterceptor = new InputInterceptor(_ => nativeInterceptor, keyUtilsService))
             {
+                keyInterceptor.Start();
                 keyInterceptor.KeyChanged += (_, e) => e.IsHandled = handled;
 
                 nativeInterceptor.RaiseKeyPressed((int)Key.A, NativeKeyState.SysKeyDown);

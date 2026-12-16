@@ -8,6 +8,8 @@ interceptor.MouseButtonChanged += OnMouseButtonChanged;
 interceptor.MouseWheel += OnMouseWheel;
 interceptor.MouseMoved += OnMouseMoved;
 
+interceptor.Start();
+
 Thread.Sleep(Timeout.Infinite);
 
 void OnKeyChanged(object? sender, KeyChangedEventArgs e)
