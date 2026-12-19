@@ -8,5 +8,6 @@ public enum InputDevice
 {
     None = 0,
     Keyboard = 1,
-    Mouse = 2
+    Mouse = 2,
+    All = Keyboard | Mouse
 }

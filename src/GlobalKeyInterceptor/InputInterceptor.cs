@@ -56,7 +56,7 @@ public interface IInputInterceptor : IDisposable
     /// </summary>
     /// <remarks>Stop interception before starting with a different set of devices.</remarks>
     /// <param name="devices">The devices to intercept. Must contain at least one supported device.</param>
-    void Start(InputDevice devices = InputDevice.Keyboard | InputDevice.Mouse);
+    void Start(InputDevice devices = InputDevice.All);
 
     /// <summary>
     /// Stops intercepting input while preserving event subscriptions.
@@ -106,12 +106,12 @@ public class InputInterceptor : IInputInterceptor
     }
 
     /// <inheritdoc/>
-    public void Start(InputDevice devices = InputDevice.Keyboard | InputDevice.Mouse)
+    public void Start(InputDevice devices = InputDevice.All)
     {
         if (_disposed)
             throw new ObjectDisposedException(nameof(InputInterceptor));
 
-        if (devices is <= InputDevice.None or > (InputDevice.Keyboard | InputDevice.Mouse))
+        if (devices is <= InputDevice.None or > InputDevice.All)
             throw new ArgumentOutOfRangeException(nameof(devices));
 
         if (IsRunning)
