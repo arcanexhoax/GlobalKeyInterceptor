@@ -7,6 +7,50 @@ namespace GlobalKeyInterceptor.Tests.Services
     public class InputInterceptorKeyboardStateTests
     {
         [Theory]
+        [InlineData(InputDevice.Keyboard, false)]
+        [InlineData(InputDevice.All, false)]
+        [InlineData(InputDevice.All, true)]
+        public void ModifierChangesDuringStartupAreReflectedInFirstEvent(InputDevice devices, bool mouseFirst)
+        {
+            var native = new TestNativeInterceptor();
+            var keys = new TestKeyUtilsService { PressedModifierKeys = new HashSet<Key> { Key.LeftCtrl } };
+
+            using (var interceptor = new InputInterceptor(_ =>
+            {
+                native.RaiseKeyPressed((int)Key.LeftCtrl, NativeKeyState.KeyUp);
+                native.RaiseKeyPressed((int)Key.LeftShift, NativeKeyState.KeyDown);
+                keys.PressedModifierKeys = new HashSet<Key> { Key.LeftShift };
+                return native;
+            }, keys))
+            {
+                KeyChangedEventArgs keyEvent = null;
+                MouseMovedEventArgs mouseEvent = null;
+                interceptor.KeyChanged += (_, e) => keyEvent = e;
+                interceptor.MouseMoved += (_, e) => mouseEvent = e;
+
+                interceptor.Start(devices);
+
+                if (mouseFirst)
+                {
+                    native.RaiseMouseAction(NativeMouseMessage.Move);
+
+                    Assert.NotNull(mouseEvent);
+                    Assert.Equal(KeyModifier.Shift, mouseEvent.Modifier);
+                }
+
+                native.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyDown);
+
+                Assert.NotNull(keyEvent);
+                Assert.Equal(KeyModifier.Shift, keyEvent.Modifier);
+
+                native.RaiseKeyPressed((int)Key.LeftShift, NativeKeyState.KeyUp);
+                native.RaiseKeyPressed((int)Key.A, NativeKeyState.KeyDown);
+
+                Assert.Equal(KeyModifier.None, keyEvent.Modifier);
+            }
+        }
+
+        [Theory]
         [InlineData(NativeMouseMessage.Move)]
         [InlineData(NativeMouseMessage.Wheel)]
         [InlineData(NativeMouseMessage.HorizontalWheel)]

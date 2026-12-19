@@ -8,13 +8,13 @@ interceptor.MouseButtonChanged += OnMouseButtonChanged;
 interceptor.MouseWheel += OnMouseWheel;
 interceptor.MouseMoved += OnMouseMoved;
 
-interceptor.Start();
+interceptor.Start(InputDevice.Mouse);
 
 Thread.Sleep(Timeout.Infinite);
 
 void OnKeyChanged(object? sender, KeyChangedEventArgs e)
 {
-    Console.WriteLine($"{ShortcutUtils.ToString(e.Key, e.Modifier)} {e.State}");
+    Console.WriteLine($"{ShortcutUtils.ToFormattedString(e.Key, e.Modifier)} {e.State}");
 
     if (e is { Key: Key.R, Modifier: KeyModifier.Ctrl, State: ButtonState.Down })
     {

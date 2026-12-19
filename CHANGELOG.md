@@ -1,3 +1,12 @@
+## v2.0.0
+- Added `InputInterceptor` / `IInputInterceptor` for global keyboard and mouse interception:
+  - Events: `KeyChanged`, `MouseButtonChanged`, `MouseWheel` and `MouseMoved`. Set `IsHandled` to suppress individual input events.
+  - `Start(InputDevice)` selects keyboard, mouse or both; `Stop()` pauses interception while preserving event handlers; `IsRunning` reports whether interception is active.
+  - Input handlers run on the library's own background thread. Applications no longer need to call `RunMessageLoop()`; dispatch UI updates to the application's UI thread.
+- ⚠️ Removed `KeyInterceptor` and `Shortcut`. Use `InputInterceptor` and match shortcuts in `KeyChanged` handlers.
+- ⚠️ Replaced `KeyState` with `ButtonState`.
+- ⚠️ Converted key and modifier extension properties to methods, including `BaseKey` to `GetBaseKey()`.
+
 ## v1.3.2
 **Added:**
 - Method `ToFormattedString()` for `Shortcut` class. Method `ToString()` now returns a string representation for technical purposes (like parsing back).

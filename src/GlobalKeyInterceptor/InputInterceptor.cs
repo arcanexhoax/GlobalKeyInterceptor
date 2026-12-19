@@ -122,7 +122,7 @@ public class InputInterceptor : IInputInterceptor
             return;
         }
 
-        _pressedModifierKeys = devices.HasFlag(InputDevice.Keyboard) ? _keyUtilsService.PressedModifierKeys : null;
+        _pressedModifierKeys = null;
         _pressedMouseButtons = null;
         _previousMousePosition = null;
 
@@ -156,10 +156,12 @@ public class InputInterceptor : IInputInterceptor
 
         if (baseKey.IsModifier())
         {
+            var pressedModifierKeys = GetPressedModifierKeys();
+
             if (state == ButtonState.Down)
-                _pressedModifierKeys.Add(baseKey);
+                pressedModifierKeys.Add(baseKey);
             else
-                _pressedModifierKeys.Remove(baseKey);
+                pressedModifierKeys.Remove(baseKey);
         }
 
         var pressedModifier = GetPressedModifiers(pressedKey);
@@ -262,7 +264,7 @@ public class InputInterceptor : IInputInterceptor
         var pressedModifier = KeyModifier.None;
 
         // If a modifier specified as a key, then we ignore it as a modifier
-        foreach (var key in _pressedModifierKeys ?? _keyUtilsService.PressedModifierKeys)
+        foreach (var key in GetPressedModifierKeys())
         {
             if (!pressedKey.IsCtrl() && key.IsCtrl())
                 pressedModifier |= KeyModifier.Ctrl;
@@ -275,6 +277,14 @@ public class InputInterceptor : IInputInterceptor
         }
 
         return pressedModifier;
+    }
+
+    private HashSet<Key> GetPressedModifierKeys()
+    {
+        if (!_devices.HasFlag(InputDevice.Keyboard))
+            return _keyUtilsService.PressedModifierKeys;
+
+        return _pressedModifierKeys ??= _keyUtilsService.PressedModifierKeys;
     }
 
     public void Dispose()
