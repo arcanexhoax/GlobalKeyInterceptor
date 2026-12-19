@@ -1,38 +1,69 @@
-﻿using GlobalKeyInterceptor;
+using GlobalKeyInterceptor;
+using GlobalKeyInterceptor.Utils;
 
-namespace ConsoleApp;
+using var interceptor = new InputInterceptor();
 
-internal class EntryPoint
+interceptor.KeyChanged += OnKeyChanged;
+interceptor.MouseButtonChanged += OnMouseButtonChanged;
+interceptor.MouseWheel += OnMouseWheel;
+interceptor.MouseMoved += OnMouseMoved;
+
+interceptor.Start(InputDevice.Mouse);
+
+Thread.Sleep(Timeout.Infinite);
+
+void OnKeyChanged(object? sender, KeyChangedEventArgs e)
 {
-    private static KeyInterceptor? s_interceptor;
+    Console.WriteLine($"{ShortcutUtils.ToFormattedString(e.Key, e.Modifier)} {e.State}");
 
-    static void Main()
+    if (e is { Key: Key.R, Modifier: KeyModifier.Ctrl, State: ButtonState.Down })
     {
-        s_interceptor = new KeyInterceptor();
+        Console.WriteLine("Handle Ctrl + R");
 
-        // Intercepts specific shortcuts
-        s_interceptor.RegisterShortcut(new Shortcut(Key.R, state: KeyState.Down), () => Console.WriteLine("R is down"));
-        s_interceptor.RegisterShortcut(new Shortcut(Key.Alt, KeyModifier.Ctrl), () => Console.WriteLine("Modifier + Modifier as a simple key"));
-        s_interceptor.RegisterShortcut(new Shortcut(Key.D, KeyModifier.Ctrl | KeyModifier.Alt | KeyModifier.Shift | KeyModifier.Win), () =>
-        {
-            Console.WriteLine("Every modifier + D");
-
-            // Return true if you want to "eat" the pressed key
-            return true;
-        });
-
-        // Intercepts all pressed keys and shortcuts
-        s_interceptor.ShortcutPressed += OnShortcutPressed;
-
-        // Add message loop to a console app to intercept shortcuts
-        s_interceptor.RunMessageLoop();
+        // Prevent other applications from receiving this key input.
+        e.IsHandled = true;
     }
+}
 
-    private static void OnShortcutPressed(object? sender, ShortcutPressedEventArgs e)
+void OnMouseButtonChanged(object? sender, MouseButtonChangedEventArgs e)
+{
+    var shortcut = $"{(e.Modifier is KeyModifier.None ? "" : $"{e.Modifier} + ")}{e.Button}";
+    Console.WriteLine($"Mouse {e.Button} {e.State}. Shortcut: {shortcut}; {e.Position}");
+
+    if (e is { Button: MouseButton.Left, Modifier: KeyModifier.Ctrl, State: ButtonState.Down })
     {
-        Console.WriteLine($"{e.Shortcut.ToFormattedString()} {e.Shortcut.State}");
+        Console.WriteLine("Handle Ctrl + LMB");
 
-        // You can also "eat" the pressed key by setting IsHandled to true
+        // Prevent other applications from receiving this mouse input.
+        e.IsHandled = true;
+    }
+}
+
+void OnMouseWheel(object? sender, MouseWheelEventArgs e)
+{
+    var wheel = e.IsHorizontal ? "Horizontal Wheel" : "Wheel";
+    var shortcut = $"{(e.Modifier is KeyModifier.None ? "" : $"{e.Modifier} + ")}{wheel}";
+    Console.WriteLine($"Mouse \"{shortcut}\" {e.Delta}; {e.Position}");
+
+    if (e is { IsHorizontal: false, Modifier: KeyModifier.Ctrl, Delta: > 0 })
+    {
+        Console.WriteLine("Handle Ctrl + Wheel Up");
+
+        // Prevent other applications from receiving this mouse input.
+        //e.IsHandled = true;
+    }
+}
+
+void OnMouseMoved(object? sender, MouseMovedEventArgs e)
+{
+    var shortcut = $"{(e.Modifier is KeyModifier.None ? "" : $"{e.Modifier} + ")}Move";
+    Console.WriteLine($"Mouse \"{shortcut}\" {e.Delta}; {e.Position}");
+
+    if (e is { Modifier: KeyModifier.Ctrl, Delta.X: > 0 })
+    {
+        Console.WriteLine("Handle Ctrl + Mouse Move Right");
+
+        // Prevent other applications from receiving this mouse input.
         e.IsHandled = true;
     }
 }

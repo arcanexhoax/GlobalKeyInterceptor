@@ -60,9 +60,8 @@ Quality rules:
 - Do not change the format of existing older sections in [CHANGELOG.md](../../CHANGELOG.md).
 
 Repository-specific rules:
-- In [README.md](../../README.md), update the version string in the Installation package reference `<PackageReference Include="GlobalKeyInterceptor" Version="1.3.2" />` if needed. Do not move version updates to the NuGet badge.
-- In [README.md](../../README.md), update the `Example`, `Intercept everything`, and `Intercept only specified keystrokes/shortcuts` sections when [samples/ConsoleApp/EntryPoint.cs](../../samples/ConsoleApp/EntryPoint.cs) changed in the current release. If that file did not change, you can leave those sections as-is.
+- In [README.md](../../README.md), review the `Lifecycle`, `Keyboard`, `Mouse`, `Utilities`, and `Threading and input suppression` sections against user-facing API changes in the current release. When [samples/ConsoleApp/EntryPoint.cs](../../samples/ConsoleApp/EntryPoint.cs) changed, check the `Listen to keyboard input` and `Listen to mouse input` examples and their full-example links. Update only outdated content; keep the focused README examples rather than copying the entire console sample.
 - In [README.md](../../README.md), update the .NET badge if needed. Derive the displayed .NET text from the `TargetFramework` value in [src/GlobalKeyInterceptor/GlobalKeyInterceptor.csproj](../../src/GlobalKeyInterceptor/GlobalKeyInterceptor.csproj). Preserve URL encoding in the badge text.
-- In [GlobalKeyInterceptor.csproj](../../src/GlobalKeyInterceptor/GlobalKeyInterceptor.csproj), update the `<Version>` value to the target version if needed.
+- In [GlobalKeyInterceptor.csproj](../../src/GlobalKeyInterceptor/GlobalKeyInterceptor.csproj), update both `<Version>` and `<PackageVersion>` to the target version if needed so assembly and NuGet package versions stay aligned.
 - In [GlobalKeyInterceptor.csproj](../../src/GlobalKeyInterceptor/GlobalKeyInterceptor.csproj), update the `<Copyright>` year to the current year if it is out of date.
 - In [LICENSE](../../LICENSE), update the copyright year to the current year if it is out of date.
